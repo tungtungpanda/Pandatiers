@@ -1,0 +1,1010 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Geist } from "next/font/google";
+
+const geist = Geist({ subsets: ["latin"] });
+
+/* ---------------------------------------------------------------
+   DATA — players now come live from /api/players (Base44)
+---------------------------------------------------------------- */
+
+type ModeId =
+  | "overall"
+  | "vanilla"
+  | "uhc"
+  | "pot"
+  | "nethpot"
+  | "smp"
+  | "sword"
+  | "axe"
+  | "mace"
+  | "spear"
+  | "ogv"
+  | "speed"
+  | "shieldlessuhc"
+  | "cart"
+  | "diasmp";
+
+/*
+  ICONS: put one image per mode in  /public/icons/  named after the id:
+    /public/icons/overall.png, vanilla.png, uhc.png, pot.png, nethpot.png,
+    smp.png, sword.png, axe.png, mace.png, spear.png, ogv.png, speed.png,
+    shieldlessuhc.png, cart.png, diasmp.png
+  (.png, square, ~64x64 or bigger). If an image is missing, the emoji
+  below is shown instead, so nothing breaks while you add them.
+*/
+const MODES: { id: ModeId; label: string; icon: string; color: string }[] = [
+  { id: "overall", label: "Overall", icon: "🏆", color: "#f5b942" },
+  { id: "vanilla", label: "Vanilla", icon: "💎", color: "#b58cff" },
+  { id: "uhc", label: "UHC", icon: "❤️", color: "#ff4d5e" },
+  { id: "pot", label: "Pot", icon: "🧪", color: "#ff7a90" },
+  { id: "nethpot", label: "NethPot", icon: "👾", color: "#a584d6" },
+  { id: "smp", label: "SMP", icon: "🟢", color: "#2fc7a8" },
+  { id: "sword", label: "Sword", icon: "🗡️", color: "#5cb8ff" },
+  { id: "axe", label: "Axe", icon: "🪓", color: "#4aa3ff" },
+  { id: "mace", label: "Mace", icon: "🔨", color: "#9aa0b4" },
+  { id: "spear", label: "Spear", icon: "🔱", color: "#b9a2f0" },
+  { id: "ogv", label: "OGV", icon: "⚔️", color: "#e0b050" },
+  { id: "speed", label: "Speed", icon: "⚡", color: "#5de0e6" },
+  { id: "shieldlessuhc", label: "Shieldless UHC", icon: "💔", color: "#ff6b6b" },
+  { id: "cart", label: "Cart", icon: "🛒", color: "#c0c8d8" },
+  { id: "diasmp", label: "DiaSMP", icon: "🔷", color: "#4de3ff" },
+];
+
+const MODE_ICON: Record<string, { icon: string; color: string }> = Object.fromEntries(
+  MODES.map((m) => [m.id, { icon: m.icon, color: m.color }])
+);
+
+/*
+  ICON LINKS: paste an image link for any mode here.
+  Any mode left out uses /icons/<id>.png, then falls back to the emoji.
+*/
+const ICON_URLS: Partial<Record<ModeId, string>> = {
+  overall: "",
+  vanilla: "https://mctiers.net/tier_icons/vanilla.svg",
+  uhc: "https://mctiers.net/tier_icons/uhc.svg",
+  pot: "https://mctiers.net/tier_icons/pot.svg",
+  nethpot: "https://mctiers.net/tier_icons/nethop.svg",
+  smp: "https://mctiers.net/tier_icons/smp.svg",
+  sword: "https://mctiers.net/tier_icons/sword.svg",
+  axe: "https://mctiers.net/tier_icons/axe.svg",
+  mace: "https://mctiers.net/tier_icons/mace.svg",
+  spear: "https://i.postimg.cc/TPSP64gc/Spearr.png",
+  ogv: "https://subtiers.net/assets/og_vanilla-20260909.png",
+  speed: "https://subtiers.net/assets/speed-116175c6.svg",
+  shieldlessuhc: "https://i.postimg.cc/kMLqNT1p/c7c27ce7-d197-4ac7-9ba3-0ecbd2f563a1.png",
+  cart: "https://subtiers.net/assets/minecart-20260909-v2.png",
+  diasmp: "https://subtiers.net/assets/dia_smp-20260909.png",
+};
+
+// Shows the link from ICON_URLS, else /icons/<id>.png, else the emoji
+function ModeIcon({ id, size }: { id: string; size: number }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <span style={{ fontSize: size * 0.75, lineHeight: 1 }}>{MODE_ICON[id]?.icon}</span>;
+  }
+  const src = ICON_URLS[id as ModeId] || `/icons/${id}.png`;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={id}
+      width={size}
+      height={size}
+      referrerPolicy="no-referrer"
+      style={{
+        objectFit: "contain",
+        imageRendering: src.endsWith(".svg") ? "auto" : "pixelated",
+      }}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+type Tier = string; // "HT1", "LT3", ...
+
+type TierOpts = { peak?: Tier; retired?: boolean };
+type TierEntry = [ModeId, Tier, TierOpts?];
+
+type Player = {
+  name: string;
+  region: string; // EU, NA, AS, SA, AU, AF, ME ...
+  skin?: string; // Minecraft name used for the skin images (defaults to name)
+  // [mode, tier, options?]
+  //   ["vanilla", "HT4", { peak: "LT3" }]   -> shows HT4, tooltip "Peak LT3" (peak points count)
+  //   ["smp", "HT1", { retired: true }]     -> dark retired style, tooltip "Retired HT1" (only LT2..HT1)
+  tiers: TierEntry[];
+};
+
+// how often the page asks the API for changes
+const POLL_MS = 30_000;
+
+// loads /api/players now, then again every POLL_MS, and re-renders only when the data changed
+function usePlayers() {
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  const last = useRef("");
+
+  useEffect(() => {
+    let stop = false;
+
+    async function load() {
+      if (document.hidden) return; // pause while the tab is in the background
+      try {
+        const res = await fetch("/api/players", { cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        const text = await res.text();
+        if (stop) return;
+        if (text !== last.current) {
+          const data = JSON.parse(text);
+          if (!Array.isArray(data)) throw new Error("bad data");
+          last.current = text;
+          setPlayers(data as Player[]);
+        }
+        setStatus("ok");
+      } catch {
+        if (!stop) setStatus((s) => (s === "ok" ? "ok" : "error"));
+      }
+    }
+
+    load();
+    const id = setInterval(load, POLL_MS);
+    const onVis = () => !document.hidden && load();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      stop = true;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+
+  return { players, status };
+}
+
+/* ---------------------------------------------------------------
+   HELPERS
+---------------------------------------------------------------- */
+
+const TIER_ORDER = [
+  "HT1", "LT1",
+  "HT2", "MT2", "LT2",
+  "HT3", "MT3", "LT3",
+  "HT4", "MT4", "LT4",
+  "HT5", "MT5", "LT5",
+];
+
+// points given by each tier
+const POINTS: Record<string, number> = {
+  LT5: 1, MT5: 1.5, HT5: 2,
+  LT4: 3, MT4: 3.5, HT4: 4,
+  LT3: 6, MT3: 8, HT3: 10,
+  LT2: 20, MT2: 25, HT2: 30,
+  LT1: 45, HT1: 60,
+};
+
+// set to false if retired tiers should NOT count toward a player's points
+const COUNT_RETIRED_POINTS = true;
+
+// false: highest tier first (left). true: highest tier on the right.
+// Retired tiers always come after the active ones (the right-most of a player's tiers).
+const HIGHEST_TIER_ON_RIGHT = false;
+
+// only tiers from LT2 up to HT1 can be retired (dark style)
+function isRetired(tier: Tier, opts?: TierOpts): boolean {
+  return !!opts?.retired && tierRank(tier) <= tierRank("LT2");
+}
+
+// points of one entry: a peak tier gives the points of the PEAK tier
+function entryPoints(tier: Tier, opts?: TierOpts): number {
+  if (isRetired(tier, opts) && !COUNT_RETIRED_POINTS) return 0;
+  return POINTS[opts?.peak ?? tier] ?? 0;
+}
+
+// a player's points = sum of the points of all their tiers
+function totalPoints(p: Player): number {
+  return p.tiers.reduce((sum, [, tier, opts]) => sum + entryPoints(tier, opts), 0);
+}
+
+const REGION_COLOR: Record<string, string> = {
+  NA: "#ff4d5e", EU: "#5de08a", AS: "#f5d442", SA: "#c58cff", AU: "#5cb8ff",
+  AF: "#ff9f43", ME: "#ff7bd5",
+};
+const regionColor = (r: string) => REGION_COLOR[r] ?? "#7b8499";
+
+const skinOf = (p: Player) => p.skin || p.name;
+
+// the default skin shown when a player's skin fails to load
+const STEVE = "MHF_Steve";
+
+// skin image that falls back to Steve if the skin can't be loaded
+function SkinImg({
+  skin,
+  kind,
+  alt,
+  className,
+  size,
+}: {
+  skin: string;
+  kind: "bust" | "head";
+  alt: string;
+  className?: string;
+  size?: number;
+}) {
+  // remember which skin failed, so a new skin name gets a fresh try
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const name = failedFor === skin ? STEVE : skin;
+  const src =
+    kind === "bust"
+      ? `https://visage.surgeplay.com/bust/256/${encodeURIComponent(name)}`
+      : `https://mc-heads.net/avatar/${encodeURIComponent(name)}/32`;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={className}
+      src={src}
+      alt={alt}
+      width={size}
+      height={size}
+      onError={() => {
+        if (failedFor !== skin) setFailedFor(skin);
+      }}
+    />
+  );
+}
+
+// small chevron shown on the right of each player in the kit tierlists (double = HT)
+function Chevron({ double, color = "#7f8aa8" }: { double: boolean; color?: string }) {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={color}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {double ? (
+        <>
+          <path d="M6 11l6-6 6 6" />
+          <path d="M6 18l6-6 6 6" />
+        </>
+      ) : (
+        <path d="M6 16l6-6 6 6" />
+      )}
+    </svg>
+  );
+}
+
+const REGION_NAME: Record<string, string> = {
+  NA: "North America", EU: "Europe", AS: "Asia", SA: "South America", AU: "Australia",
+  AF: "Africa", ME: "Middle East",
+};
+
+const TOTAL_SLOTS = MODES.length - 1; // one slot per mode (empty ones are dashed circles)
+
+function tierRank(t?: Tier): number {
+  if (!t) return 999;
+  const i = TIER_ORDER.indexOf(t);
+  return i === -1 ? 998 : i;
+}
+
+function tierColor(t: Tier): string {
+  switch (t) {
+    case "HT1":
+    case "LT1":
+      return "#f5b942";
+    case "HT2":
+    case "MT2":
+    case "LT2":
+      return "#b9c0d3";
+    case "HT3":
+    case "MT3":
+    case "LT3":
+      return "#e08a3c";
+    case "HT4":
+    case "MT4":
+    case "LT4":
+      return "#8a78a8";
+    default:
+      return "#7b8499";
+  }
+}
+
+function title(points: number): { name: string; color: string } {
+  if (points >= 600) return { name: "Combat Monarch", color: "#ff4d5e" };
+  if (points >= 400) return { name: "Combat Grandmaster", color: "#ff8a3c" };
+  if (points >= 200) return { name: "Combat Master", color: "#f5b942" };
+  if (points >= 100) return { name: "Combat Ace", color: "#ff5c8a" };
+  if (points >= 50) return { name: "Combat Specialist", color: "#a78bfa" };
+  if (points >= 20) return { name: "Combat Cadet", color: "#5cb8ff" };
+  if (points >= 10) return { name: "Combat Novice", color: "#5de08a" };
+  return { name: "Rookie", color: "#7b8499" }; // 1+ points (and the fallback for 0)
+}
+
+const BANNERS = [
+  { bg: "linear-gradient(135deg,#f6b92b 0%,#f6b92b 55%,#e0a41c 55%)", text: "#fff" },
+  { bg: "linear-gradient(135deg,#7d93a0 0%,#7d93a0 55%,#6b808c 55%)", text: "#fff" },
+  { bg: "linear-gradient(135deg,#c9772b 0%,#c9772b 55%,#b2661f 55%)", text: "#fff" },
+];
+
+/* ---------------------------------------------------------------
+   PAGE
+---------------------------------------------------------------- */
+
+export default function Page() {
+  const { players, status } = usePlayers();
+
+  const [mode, setMode] = useState<ModeId>("overall");
+  const [query, setQuery] = useState("");
+  const [showRetired, setShowRetired] = useState(false); // kit tierlists: show retired players?
+  const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number } | null>(null);
+
+  function showTip(e: MouseEvent<HTMLDivElement>, tier: Tier, opts?: TierOpts) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const tipTitle = isRetired(tier, opts)
+      ? `Retired ${tier}`
+      : opts?.peak
+      ? `Peak ${opts.peak}`
+      : tier;
+    setTip({
+      x: r.left + r.width / 2,
+      y: r.top,
+      title: tipTitle,
+      points: entryPoints(tier, opts),
+    });
+  }
+
+  // the open profile is stored by name so it updates live when the data changes
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const selected = selectedName ? players.find((p) => p.name === selectedName) ?? null : null;
+
+  // close the profile with the Escape key
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedName(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // overall position of every player (by points)
+  const ranking = useMemo(
+    () =>
+      [...players].sort(
+        (a, b) => totalPoints(b) - totalPoints(a) || a.name.localeCompare(b.name)
+      ),
+    [players]
+  );
+
+  // players with the same points share the same rank (1, 2, 2, 4, ...)
+  const rankOf = useMemo(() => {
+    const map = new Map<string, number>();
+    ranking.forEach((p, i) => {
+      const prev = ranking[i - 1];
+      map.set(
+        p.name,
+        prev && totalPoints(prev) === totalPoints(p) ? map.get(prev.name)! : i + 1
+      );
+    });
+    return map;
+  }, [ranking]);
+
+  // order of the tier icons on a player's row: active, retired, empty slots
+  function buildSlots(p: Player): TierEntry[] {
+    const dir = HIGHEST_TIER_ON_RIGHT ? -1 : 1;
+    const byTier = (a: TierEntry, b: TierEntry) => dir * (tierRank(a[1]) - tierRank(b[1]));
+    const active = p.tiers.filter((e) => !isRetired(e[1], e[2])).sort(byTier);
+    const retiredList = p.tiers.filter((e) => isRetired(e[1], e[2])).sort(byTier);
+    const empties: TierEntry[] = Array.from(
+      { length: Math.max(0, TOTAL_SLOTS - p.tiers.length) },
+      () => ["overall", ""] as TierEntry
+    );
+    return HIGHEST_TIER_ON_RIGHT
+      ? [...empties, ...active, ...retiredList]
+      : [...active, ...retiredList, ...empties];
+  }
+
+  function renderTierSlot([m, tier, opts]: TierEntry, idx: number) {
+    if (!tier) {
+      return (
+        <div className="tier" key={idx}>
+          <div className="tier-icon empty" />
+          <span className="tier-pill dash">–</span>
+        </div>
+      );
+    }
+    const retired = isRetired(tier, opts);
+    return (
+      <div
+        className="tier"
+        key={idx}
+        onMouseEnter={(e) => showTip(e, tier, opts)}
+        onMouseLeave={() => setTip(null)}
+      >
+        <div
+          className={`tier-icon ${retired ? "retired" : ""}`}
+          style={retired ? undefined : { borderColor: `${tierColor(tier)}99` }}
+        >
+          <ModeIcon id={m} size={28} />
+        </div>
+        <span
+          className={`tier-pill ${retired ? "retired" : ""}`}
+          style={
+            retired
+              ? { color: tierColor(tier) }
+              : { color: tierColor(tier), background: `${tierColor(tier)}33` }
+          }
+        >
+          {tier}
+        </span>
+      </div>
+    );
+  }
+
+  // kit tierlist view: one column per tier number (1..5)
+  const columns = useMemo(
+    () =>
+      [1, 2, 3, 4, 5].map((n) => {
+        const items = players
+          .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
+          .flatMap((p) => {
+            const e = p.tiers.find(([m]) => m === mode);
+            if (!e) return [];
+            const [, tier, opts] = e;
+            if (parseInt(tier.slice(2), 10) !== n) return [];
+            const retired = isRetired(tier, opts);
+            if (retired && !showRetired) return []; // hide retired unless the toggle is on
+            return [{ p, tier, retired }];
+          })
+          .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || totalPoints(b.p) - totalPoints(a.p));
+        return { n, items };
+      }),
+    [mode, query, players, showRetired]
+  );
+
+  const rows = useMemo(() => {
+    let list = players.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+
+    if (mode === "overall") {
+      list = [...list].sort(
+        (a, b) => totalPoints(b) - totalPoints(a) || a.name.localeCompare(b.name)
+      );
+    } else {
+      list = list
+        .filter((p) => p.tiers.some(([m]) => m === mode))
+        .sort((a, b) => {
+          const ta = a.tiers.find(([m]) => m === mode)?.[1];
+          const tb = b.tiers.find(([m]) => m === mode)?.[1];
+          return tierRank(ta) - tierRank(tb) || totalPoints(b) - totalPoints(a);
+        });
+    }
+    return list;
+  }, [mode, query, players]);
+
+  const emptyText =
+    status === "loading"
+      ? "Loading players..."
+      : status === "error" && players.length === 0
+      ? "Couldn't load players. Check the API and try again."
+      : "No players found.";
+
+  return (
+    <main className={`page ${geist.className}`}>
+      <style>{css}</style>
+
+      {/* ---------- NAVBAR ---------- */}
+      <header className="nav">
+        <div className="logo">
+          <span>MC</span>TIERS
+        </div>
+
+        <nav className="links">
+          <a className="muted">⌂ Home</a>
+          <a>🏆 Rankings</a>
+          <a>🎮 Discords ⌄</a>
+          <a>📄 API Docs</a>
+        </nav>
+
+        <label className="search">
+          <span>🔍</span>
+          <input
+            placeholder="Search player..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <kbd>/</kbd>
+        </label>
+      </header>
+
+      {/* ---------- TABS ---------- */}
+      <div className="tabs">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            className={`tab ${mode === m.id ? "active" : ""}`}
+            onClick={() => setMode(m.id)}
+          >
+            <span className="tab-icon">
+              <ModeIcon id={m.id} size={30} />
+            </span>
+            <span>{m.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* ---------- PANEL ---------- */}
+      <section className="panel">
+        <div className="toolbar">
+          {mode !== "overall" && (
+            <button
+              className={`retired-btn ${showRetired ? "on" : ""}`}
+              onClick={() => setShowRetired((v) => !v)}
+              aria-pressed={showRetired}
+            >
+              <span className="retired-dot" /> Show retired
+            </button>
+          )}
+          <button className="info-btn">ⓘ Information</button>
+          <div className="server">
+            <div className="server-logo">PVP<br />CLUB</div>
+            <div>
+              <div className="server-label">SERVER IP</div>
+              <div className="server-ip">mcpvp.club ⧉</div>
+            </div>
+            <div className="discord">💬</div>
+          </div>
+        </div>
+
+        {mode === "overall" ? (
+        <div className="scroll">
+        <div className="head">
+          <span className="c-rank">#</span>
+          <span className="c-player">PLAYER</span>
+          <span className="c-region">REGION</span>
+          <span className="c-tiers">TIERS</span>
+        </div>
+
+        <div className="list">
+          {rows.map((p) => {
+            const rank = rankOf.get(p.name) ?? 0;
+            const banner = BANNERS[rank - 1] ?? { bg: "#1a2236", text: "#fff" };
+            const t = title(totalPoints(p));
+            const slots = buildSlots(p);
+
+            return (
+              <article className="row" key={p.name} onClick={() => setSelectedName(p.name)}>
+                <div className="rank" style={{ background: banner.bg }}>
+                  <span className="rank-num">{rank}.</span>
+                  <SkinImg
+                    className="rank-skin"
+                    skin={skinOf(p)}
+                    kind="bust"
+                    alt={p.name}
+                  />
+                </div>
+
+                <div className="who">
+                  <h3>{p.name}</h3>
+                  <p>
+                    <span className="gem" style={{ color: t.color }}>◆</span>
+                    <span className="rank-title">{t.name}</span>{" "}
+                    <span className="pts">({totalPoints(p)} points)</span>
+                  </p>
+                </div>
+
+                <div className="region-cell">
+                  <span className={`region ${p.region}`}>{p.region}</span>
+                </div>
+
+                <div className="tiers">
+                  {slots.map(renderTierSlot)}
+                </div>
+              </article>
+            );
+          })}
+
+          {rows.length === 0 && <p className="none">{emptyText}</p>}
+        </div>
+        </div>
+        ) : (
+          <div className="columns">
+            {columns.map((col) => (
+              <div className="col" key={col.n}>
+                <div className={`col-head t${col.n}`}>
+                  {col.n <= 3 && <span className="trophy">🏆</span>}
+                  <span>Tier {col.n}</span>
+                </div>
+                {col.items.map(({ p, tier, retired }) => (
+                  <div
+                    className={`prow ${retired ? "ret" : ""}`}
+                    key={p.name}
+                    onClick={() => setSelectedName(p.name)}
+                    style={{ borderLeftColor: regionColor(p.region) }}
+                  >
+                    <span
+                      className="pregion"
+                      style={{ color: regionColor(p.region), background: `${regionColor(p.region)}26` }}
+                    >
+                      {p.region}
+                    </span>
+                    <SkinImg
+                      className="phead"
+                      skin={skinOf(p)}
+                      kind="head"
+                      alt=""
+                      size={32}
+                    />
+                    <span className="pname">{p.name}</span>
+                    <Chevron double={tier.startsWith("HT")} color={retired ? "#a78bfa" : undefined} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {selected && (() => {
+        const pts = totalPoints(selected);
+        const ttl = title(pts);
+        const pos = rankOf.get(selected.name) ?? 0;
+        return (
+          <div className="overlay" onClick={() => setSelectedName(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <button className="close" onClick={() => setSelectedName(null)} aria-label="Close">✕</button>
+
+              <div className="avatar">
+                <SkinImg skin={skinOf(selected)} kind="bust" alt={selected.name} />
+              </div>
+              <h2>{selected.name}</h2>
+
+              <div className="title-pill" style={{ color: ttl.color, background: `${ttl.color}2e` }}>
+                <span>◆</span> {ttl.name}
+              </div>
+              <div className="region-name">{REGION_NAME[selected.region] ?? selected.region}</div>
+
+              <a
+                className="namemc"
+                href={`https://namemc.com/profile/${encodeURIComponent(skinOf(selected))}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span className="namemc-logo">n</span> NameMC ↗
+              </a>
+
+              <div className="m-label">POSITION</div>
+              <div className="pos-box">
+                <div className="pos-rank">{pos}.</div>
+                <div className="pos-text">
+                  <span>🏆</span> <b>OVERALL</b> <em>({pts} points)</em>
+                </div>
+              </div>
+
+              <div className="m-label">TIERS</div>
+              <div className="tiers-box">
+                <div className="tiers">{buildSlots(selected).map(renderTierSlot)}</div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {tip && (
+        <div className="tip" style={{ left: tip.x, top: tip.y }}>
+          <strong>{tip.title}</strong>
+          <span>{tip.points} points</span>
+        </div>
+      )}
+    </main>
+  );
+}
+
+/* ---------------------------------------------------------------
+   STYLES
+---------------------------------------------------------------- */
+
+const css = `
+  @import url("https://fonts.googleapis.com/css2?family=Silkscreen:wght@700&display=swap");
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #0b0f1a; }
+  .page { -webkit-font-smoothing: antialiased; }
+  .page button, .page input { font-family: inherit; }
+
+  .page {
+    min-height: 100vh;
+    background: #0b0f1a;
+    color: #e8ecf5;
+    padding: 28px 20px 60px;
+    max-width: 1700px;
+    margin: 0 auto;
+  }
+
+  /* navbar */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 22px;
+    background: #0e1322;
+    border: 1px solid #1a2136;
+    border-radius: 18px;
+    margin-bottom: 52px;
+  }
+  .logo {
+    font-family: "Silkscreen", "Arial Black", sans-serif;
+    font-size: 38px; font-weight: 700; letter-spacing: 1px; line-height: 1;
+    background: linear-gradient(90deg, #6ea43a 0%, #c9a227 35%, #f5c242 60%, #e8851f 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(2px 2px 0 #3a2208);
+  }
+  .logo span { -webkit-text-fill-color: transparent; }
+  .links { display: flex; gap: 28px; font-size: 17px; font-weight: 500; }
+  .links a { cursor: pointer; color: #e8ecf5; }
+  .links a:hover { color: #fff; }
+  .links .muted { color: #3a4560; }
+  .search {
+    display: flex; align-items: center; gap: 10px;
+    background: #141a2c; border-radius: 999px; padding: 10px 14px; min-width: 260px;
+    color: #7b8499;
+  }
+  .search input {
+    flex: 1; background: none; border: none; outline: none; color: #e8ecf5; font-size: 15px;
+  }
+  .search kbd {
+    background: #1d2540; border-radius: 6px; padding: 2px 8px; font-size: 13px; color: #8d97b3;
+  }
+
+  /* tabs */
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 0; }
+  .tab {
+    flex: 0 0 auto; min-width: 96px; padding: 14px 16px 10px; white-space: nowrap;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: #0e1322; color: #55607d;
+    border: 1px solid #151c30; border-bottom: 2px solid transparent;
+    border-radius: 16px 16px 0 0;
+    font-size: 17px; font-weight: 700; cursor: pointer;
+  }
+  .tab-icon { height: 34px; display: grid; place-items: center; opacity: .6; }
+  .tab:hover { color: #9aa6c4; }
+  .tab.active { color: #fff; border-bottom-color: #fff; background: #10172a; }
+  .tab:hover .tab-icon { opacity: .85; }
+  .tab.active .tab-icon { opacity: 1; }
+
+  /* panel */
+  .panel {
+    background: #0d1220;
+    border: 1px solid #151c30;
+    border-radius: 0 18px 18px 18px;
+    padding: 24px 26px 30px;
+  }
+  .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 22px; margin-bottom: 26px; }
+  .info-btn {
+    background: #161d33; color: #e8ecf5; border: none; border-radius: 10px;
+    padding: 12px 18px; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .retired-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: #161d33; color: #aab3cc; border: 1px solid transparent; border-radius: 10px;
+    padding: 12px 18px; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .retired-btn:hover { background: #1d2740; color: #fff; }
+  .retired-btn.on { background: #2a1f4a; color: #c4b0f5; border-color: #a78bfa; }
+  .retired-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid #55607d; background: transparent;
+  }
+  .retired-btn.on .retired-dot { background: #a78bfa; border-color: #a78bfa; }
+  .server { display: flex; align-items: center; gap: 10px; }
+  .server-logo {
+    font-weight: 900; font-size: 13px; line-height: 1; text-align: center;
+    color: #ff4d5e; -webkit-text-stroke: 1px #fff; font-style: italic;
+  }
+  .server-label { font-size: 12px; font-weight: 700; color: #aab3cc; }
+  .server-ip {
+    background: #161d33; border-radius: 8px; padding: 4px 10px; font-size: 14px; font-weight: 600;
+  }
+  .discord {
+    background: #5865f2; border-radius: 8px; width: 34px; height: 34px;
+    display: grid; place-items: center;
+  }
+
+  /* header row + rows share the same grid */
+  .head, .row {
+    display: grid;
+    grid-template-columns: 230px minmax(200px, 1fr) 90px 780px;
+    min-width: 1360px;
+    align-items: center;
+  }
+  .head {
+    padding: 0 18px; font-size: 18px; font-weight: 700; color: #2a3350; margin-bottom: 8px;
+  }
+  .head .c-rank { padding-left: 4px; }
+  .head .c-region { text-align: center; }
+  .head .c-tiers { text-align: center; }
+
+  .list { display: flex; flex-direction: column; gap: 14px; }
+  .scroll { overflow-x: auto; padding-bottom: 6px; }
+
+  .row {
+    background: #0f1526;
+    border: 1px solid #161d33;
+    border-radius: 16px;
+    padding: 14px 18px;
+  }
+
+  /* rank banner */
+  .rank {
+    position: relative; height: 84px; width: 240px;
+    clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+    border-radius: 4px 0 0 4px;
+    margin: -14px 0 -14px -18px;
+    background: #1a2236;
+    overflow: hidden;
+    height: 112px;
+  }
+  .rank-num {
+    position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+    font-size: 44px; font-weight: 800; font-style: italic; color: #fff;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.5));
+  }
+  .rank-skin {
+    position: absolute; right: 46px; top: 6px; height: 122px; width: auto;
+  }
+
+  /* player */
+  .who { padding-left: 12px; }
+  .who h3 { font-size: 32px; font-weight: 600; letter-spacing: -.2px; line-height: 1.1; }
+  .who p { margin-top: 6px; font-size: 19px; font-weight: 500; color: #c3cbe0; display: flex; align-items: center; gap: 6px; }
+  .gem { font-size: 20px; }
+  .pts { color: #5f6a88; }
+
+  /* region */
+  .region-cell { display: flex; justify-content: center; }
+  .region {
+    display: inline-grid; place-items: center; width: 62px; height: 48px;
+    border-radius: 10px; font-size: 24px; font-weight: 800;
+    background: #1c2234; color: #8d97b3;
+  }
+  .region.NA { background: #3a1822; color: #ff4d5e; }
+  .region.EU { background: #123022; color: #5de08a; }
+  .region.AS { background: #2e2a12; color: #f5d442; }
+  .region.SA { background: #2c1a36; color: #c58cff; }
+  .region.AU { background: #12283a; color: #5cb8ff; }
+  .region.AF { background: #33210f; color: #ff9f43; }
+  .region.ME { background: #331a2c; color: #ff7bd5; }
+
+  /* tiers */
+  .tiers { display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; }
+  .tier { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 50px; flex: 0 0 50px; }
+  .tier-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 22px;
+    background: #141a2c; border: 2px solid transparent;
+  }
+  .tier-icon.retired { background: #090d19; border-color: transparent; }
+  .tier-pill.retired { background: transparent; }
+  .tier-icon.empty { background: transparent; border: 2px dashed #1b2338; }
+  .tier-pill {
+    min-width: 46px; text-align: center; border-radius: 999px;
+    padding: 2px 6px; font-size: 15px; font-weight: 800;
+  }
+  .tier-pill.dash { background: rgba(255,255,255,.05); color: #55607d; }
+
+  .tip {
+    position: fixed; z-index: 300; pointer-events: none;
+    transform: translate(-50%, calc(-100% - 12px));
+    background: #0a0e1a; border: 1px solid #1c2440; border-radius: 16px;
+    padding: 14px 26px; text-align: center; white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .tip strong { font-size: 26px; font-weight: 700; color: #fff; }
+  .tip span { font-size: 18px; color: #8d97b3; }
+  .tip::after {
+    content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px;
+    background: #0a0e1a; border-right: 1px solid #1c2440; border-bottom: 1px solid #1c2440;
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  /* kit tierlist columns */
+  .columns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: start; min-height: 400px; }
+  .col { display: flex; flex-direction: column; gap: 2px; }
+  .col-head {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    height: 84px; border-radius: 16px 16px 0 0; margin-bottom: 2px;
+    font-size: 36px; font-weight: 700;
+  }
+  .col-head .trophy { font-size: 38px; }
+  .col-head.t1 { background: #4a3813; color: #f5b942; }
+  .col-head.t2 { background: #2b313e; color: #aeb6c8; }
+  .col-head.t2 .trophy { filter: grayscale(1) brightness(1.25); }
+  .col-head.t3 { background: #3a2314; color: #e08a3c; }
+  .col-head.t3 .trophy { filter: hue-rotate(-12deg) saturate(.85) brightness(.9); }
+  .col-head.t4, .col-head.t5 { background: #0f1526; color: #aeb6c8; }
+
+  .prow {
+    position: relative; display: flex; align-items: center; gap: 14px;
+    height: 56px; padding: 0 14px 0 12px;
+    background: #151d30; border-left: 3px solid transparent;
+    font-size: 21px; font-weight: 500; color: #e8ecf5;
+  }
+  .prow:hover { background: #26324d; }
+  .prow.ret { background: #231a3d; color: #c4b0f5; }
+  .prow.ret:hover { background: #2f2352; }
+  .prow.ret .phead { opacity: .85; }
+  .phead { border-radius: 4px; image-rendering: pixelated; flex: 0 0 auto; }
+  .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pregion {
+    display: none; position: absolute; left: -3px; top: 0; bottom: 0; width: 60px;
+    place-items: center; font-size: 22px; font-weight: 800;
+  }
+  .prow:hover .pregion { display: grid; }
+  .prow:hover .phead { margin-left: 52px; }
+
+  .row, .prow { cursor: pointer; }
+
+  /* player profile popup */
+  .overlay {
+    position: fixed; inset: 0; z-index: 200; background: rgba(3,6,14,.7);
+    display: grid; place-items: center; padding: 16px; overflow-y: auto;
+  }
+  .modal {
+    position: relative; width: min(980px, 100%); max-height: 94vh; overflow-y: auto;
+    background: #0f1523; border: 1px solid #1a2238; border-radius: 22px;
+    padding: 34px 24px 26px; text-align: center;
+  }
+  .close {
+    position: absolute; top: 18px; right: 18px; width: 40px; height: 40px; border-radius: 50%;
+    background: #1b2438; color: #aab3cc; border: none; font-size: 18px; cursor: pointer;
+  }
+  .close:hover { background: #26324d; color: #fff; }
+  .avatar {
+    width: 150px; height: 150px; border-radius: 50%; margin: 0 auto 14px;
+    background: #1b2740; border: 2px solid #26324d; overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .modal h2 { font-size: 36px; font-weight: 700; color: #c5d3ee; margin-bottom: 14px; }
+  .title-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 20px;
+    border-radius: 999px; font-size: 20px; font-weight: 600;
+  }
+  .region-name { margin: 18px 0 14px; font-size: 22px; font-weight: 700; color: #55607d; }
+  .namemc {
+    display: inline-flex; align-items: center; gap: 10px; background: #161d33; color: #aab3cc;
+    border-radius: 12px; padding: 8px 16px; font-size: 16px; text-decoration: none; margin-bottom: 26px;
+  }
+  .namemc:hover { background: #1d2740; color: #fff; }
+  .namemc-logo {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 7px;
+    background: #000; color: #fff; font-weight: 900; font-size: 20px;
+  }
+  .m-label { text-align: left; font-size: 24px; font-weight: 500; color: #8d97b3; margin: 4px 0 10px; }
+  .pos-box {
+    display: flex; align-items: center; height: 70px; overflow: hidden;
+    background: #131b2e; border: 2px solid #1f2842; border-radius: 14px; margin-bottom: 26px;
+  }
+  .pos-rank {
+    width: 120px; height: 100%; display: grid; place-items: center; flex: 0 0 auto;
+    background: #1a2438; clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%);
+    font-size: 40px; font-weight: 800; font-style: italic; color: #fff;
+    padding-right: 14px;
+  }
+  .pos-text { flex: 1; text-align: left; padding-left: 10px; font-size: 26px; display: flex; align-items: center; gap: 10px; }
+  .pos-text b { font-weight: 800; letter-spacing: .3px; }
+  .pos-text em { font-style: normal; color: #7f8aa8; font-size: 22px; }
+  .tiers-box {
+    background: #131b2e; border: 2px solid #1f2842; border-radius: 14px;
+    padding: 14px 10px; text-align: left;
+  }
+  .tiers-box { overflow-x: auto; }
+  .tiers-box .tiers { flex-wrap: nowrap; justify-content: center; gap: 8px; width: max-content; min-width: 100%; }
+
+  .none { text-align: center; color: #55607d; padding: 40px 0; font-size: 18px; }
+
+  /* responsive */
+  @media (max-width: 1100px) {
+    .head { display: none; }
+    .row { grid-template-columns: 1fr; gap: 14px; min-width: 0; }
+    .rank { width: 100%; clip-path: none; margin: -14px -18px 0; width: calc(100% + 36px); height: 72px; min-height: 72px; }
+    .rank-skin { right: 20px; height: 100px; }
+    .who { padding-left: 0; }
+    .region-cell { justify-content: flex-start; }
+    .tiers { flex-wrap: wrap; justify-content: flex-start; }
+    .tier { flex: 0 0 50px; }
+    .nav { flex-wrap: wrap; }
+    .links { display: none; }
+  }
+`;
