@@ -407,6 +407,8 @@ export default function Page() {
       );
     }
     const retired = isRetired(tier, opts);
+    // tier 3 and below get a colored ring + filled pill, tier 1-2 stay plain
+    const filled = !retired && parseInt(tier.slice(2), 10) >= 3;
     return (
       <div
         className="tier"
@@ -416,16 +418,16 @@ export default function Page() {
       >
         <div
           className={`tier-icon ${retired ? "retired" : ""}`}
-          style={retired ? undefined : { borderColor: `${tierColor(tier)}99` }}
+          style={filled ? { borderColor: `${tierColor(tier)}b3` } : undefined}
         >
           <ModeIcon id={m} size={28} />
         </div>
         <span
           className={`tier-pill ${retired ? "retired" : ""}`}
           style={
-            retired
-              ? { color: tierColor(tier) }
-              : { color: tierColor(tier), background: `${tierColor(tier)}33` }
+            filled
+              ? { color: tierColor(tier), background: `${tierColor(tier)}55` }
+              : { color: tierColor(tier) }
           }
         >
           {tier}
@@ -488,7 +490,7 @@ export default function Page() {
       {/* ---------- NAVBAR ---------- */}
       <header className="nav">
         <div className="logo">
-          <span>MC</span>TIERS
+          PANDATIERS
         </div>
 
         <nav className="links">
@@ -509,6 +511,27 @@ export default function Page() {
         </label>
       </header>
 
+      <div className="toolbar">
+        {mode !== "overall" && (
+          <button
+            className={`retired-btn ${showRetired ? "on" : ""}`}
+            onClick={() => setShowRetired((v) => !v)}
+            aria-pressed={showRetired}
+          >
+            <span className="retired-dot" /> Show retired
+          </button>
+        )}
+        <button className="info-btn">ⓘ Information</button>
+        <div className="server">
+          <div className="server-logo">PVP<br />CLUB</div>
+          <div>
+            <div className="server-label">SERVER IP</div>
+            <div className="server-ip">mcpvp.club ⧉</div>
+          </div>
+          <div className="discord">💬</div>
+        </div>
+      </div>
+
       {/* ---------- TABS ---------- */}
       <div className="tabs">
         {MODES.map((m) => (
@@ -527,26 +550,6 @@ export default function Page() {
 
       {/* ---------- PANEL ---------- */}
       <section className="panel">
-        <div className="toolbar">
-          {mode !== "overall" && (
-            <button
-              className={`retired-btn ${showRetired ? "on" : ""}`}
-              onClick={() => setShowRetired((v) => !v)}
-              aria-pressed={showRetired}
-            >
-              <span className="retired-dot" /> Show retired
-            </button>
-          )}
-          <button className="info-btn">ⓘ Information</button>
-          <div className="server">
-            <div className="server-logo">PVP<br />CLUB</div>
-            <div>
-              <div className="server-label">SERVER IP</div>
-              <div className="server-ip">mcpvp.club ⧉</div>
-            </div>
-            <div className="discord">💬</div>
-          </div>
-        </div>
 
         {mode === "overall" ? (
         <div className="scroll">
@@ -720,11 +723,11 @@ const css = `
     background: #0e1322;
     border: 1px solid #1a2136;
     border-radius: 18px;
-    margin-bottom: 52px;
+    margin-bottom: 28px;
   }
   .logo {
     font-family: "Silkscreen", "Arial Black", sans-serif;
-    font-size: 38px; font-weight: 700; letter-spacing: 1px; line-height: 1;
+    font-size: 34px; font-weight: 700; letter-spacing: 1px; line-height: 1;
     background: linear-gradient(90deg, #6ea43a 0%, #c9a227 35%, #f5c242 60%, #e8851f 100%);
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -770,7 +773,7 @@ const css = `
     border-radius: 0 18px 18px 18px;
     padding: 24px 26px 30px;
   }
-  .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 22px; margin-bottom: 26px; }
+  .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 22px; margin-bottom: 16px; }
   .info-btn {
     background: #161d33; color: #e8ecf5; border: none; border-radius: 10px;
     padding: 12px 18px; font-size: 16px; font-weight: 600; cursor: pointer;
@@ -872,14 +875,15 @@ const css = `
   .tier-icon {
     width: 44px; height: 44px; border-radius: 50%;
     display: grid; place-items: center; font-size: 22px;
-    background: #141a2c; border: 2px solid transparent;
+    background: #0a0e1a; border: 2px solid transparent;
   }
   .tier-icon.retired { background: #090d19; border-color: transparent; }
   .tier-pill.retired { background: transparent; }
   .tier-icon.empty { background: transparent; border: 2px dashed #1b2338; }
   .tier-pill {
     min-width: 46px; text-align: center; border-radius: 999px;
-    padding: 2px 6px; font-size: 15px; font-weight: 800;
+    padding: 2px 8px; font-size: 14px; font-weight: 800;
+    background: rgba(255,255,255,.06);
   }
   .tier-pill.dash { background: rgba(255,255,255,.05); color: #55607d; }
 
