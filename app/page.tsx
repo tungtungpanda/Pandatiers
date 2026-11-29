@@ -305,6 +305,30 @@ function tierColor(t: Tier): string {
   }
 }
 
+// pill text color per tier (HT brighter than LT), tiers 3+ use the tier color
+const TIER_TEXT: Record<string, string> = {
+  HT1: "#f2c14e", LT1: "#e0b552",
+  HT2: "#e6ebf7", MT2: "#c9d0e2", LT2: "#a2abbe",
+};
+// how strong the pill fill is (hex alpha), HT stronger than LT
+const FILL_ALPHA: Record<string, string> = {
+  HT1: "73", LT1: "59",
+  HT2: "80", MT2: "6a", LT2: "59",
+};
+
+function slotColors(tier: Tier, retired: boolean) {
+  const base = tierColor(tier);
+  const text = TIER_TEXT[tier] ?? base;
+  if (retired) return { ring: "#1a2238", bg: "#1a2132", text }; // dark retired look
+  const n = parseInt(tier.slice(2), 10);
+  const ringAlpha = n === 3 ? "99" : tier.startsWith("LT") ? "55" : "66";
+  return {
+    ring: `${base}${ringAlpha}`,
+    bg: `${base}${FILL_ALPHA[tier] ?? "55"}`,
+    text,
+  };
+}
+
 function title(points: number): { name: string; color: string } {
   if (points >= 600) return { name: "Combat Monarch", color: "#ff4d5e" };
   if (points >= 400) return { name: "Combat Grandmaster", color: "#ff8a3c" };
@@ -407,8 +431,7 @@ export default function Page() {
       );
     }
     const retired = isRetired(tier, opts);
-    // tier 3 and below get a colored ring + filled pill, tier 1-2 stay plain
-    const filled = !retired && parseInt(tier.slice(2), 10) >= 3;
+    const c = slotColors(tier, retired);
     return (
       <div
         className="tier"
@@ -418,17 +441,13 @@ export default function Page() {
       >
         <div
           className={`tier-icon ${retired ? "retired" : ""}`}
-          style={filled ? { borderColor: `${tierColor(tier)}b3` } : undefined}
+          style={retired ? undefined : { borderColor: c.ring }}
         >
           <ModeIcon id={m} size={28} />
         </div>
         <span
           className={`tier-pill ${retired ? "retired" : ""}`}
-          style={
-            filled
-              ? { color: tierColor(tier), background: `${tierColor(tier)}55` }
-              : { color: tierColor(tier) }
-          }
+          style={retired ? { color: c.text } : { color: c.text, background: c.bg }}
         >
           {tier}
         </span>
@@ -877,8 +896,8 @@ const css = `
     display: grid; place-items: center; font-size: 22px;
     background: #0a0e1a; border: 2px solid transparent;
   }
-  .tier-icon.retired { background: #090d19; border-color: transparent; }
-  .tier-pill.retired { background: transparent; }
+  .tier-icon.retired { background: #090d19; border-color: #1a2238; }
+  .tier-pill.retired { background: #1a2132; }
   .tier-icon.empty { background: transparent; border: 2px dashed #1b2338; }
   .tier-pill {
     min-width: 46px; text-align: center; border-radius: 999px;
