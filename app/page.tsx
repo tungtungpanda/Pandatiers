@@ -901,7 +901,7 @@ const css = `
   .tier-icon.empty { background: transparent; border: 2px dashed #1b2338; }
   .tier-pill {
     min-width: 46px; text-align: center; border-radius: 999px;
-    padding: 2px 8px; font-size: 14px; font-weight: 800;
+    padding: 2px 8px; font-size: 16px; font-weight: 800;
     background: rgba(255,255,255,.06);
   }
   .tier-pill.dash { background: rgba(255,255,255,.05); color: #55607d; }
