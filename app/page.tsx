@@ -9,22 +9,7 @@ const geist = Geist({ subsets: ["latin"] });
    DATA — players now come live from /api/players (Base44)
 ---------------------------------------------------------------- */
 
-type ModeId =
-  | "overall"
-  | "vanilla"
-  | "uhc"
-  | "pot"
-  | "nethpot"
-  | "smp"
-  | "sword"
-  | "axe"
-  | "mace"
-  | "spear"
-  | "ogv"
-  | "speed"
-  | "shieldlessuhc"
-  | "cart"
-  | "diasmp";
+type ModeId = string; // "overall", a rankings mode, or a minigame id
 
 /*
   ICONS: put one image per mode in  /public/icons/  named after the id:
@@ -56,6 +41,27 @@ const MODE_ICON: Record<string, { icon: string; color: string }> = Object.fromEn
   MODES.map((m) => [m.id, { icon: m.icon, color: m.color }])
 );
 
+// minigame (MCC Island) fallbacks. Ids come from /api/mcc in lower snake_case (e.g. "battle_box").
+// Drop /public/icons/<id>.png to use a real icon instead of the emoji.
+const MCC_EMOJI: Record<string, string> = {
+  battlebox: "🟦", skybattle: "☁️", tgttos: "🐔", holeinthewall: "🧱",
+  dynaball: "💣", parkourwarrior: "🏃", rocketspleef: "🚀",
+};
+const MCC_LABEL: Record<string, string> = {
+  battlebox: "Battle Box", skybattle: "Sky Battle", tgttos: "TGTTOS",
+  holeinthewall: "Hole in the Wall", parkourwarrior: "Parkour Warrior",
+  rocketspleef: "Rocket Spleef", dynaball: "Dynaball",
+};
+function emojiFor(id: string): string {
+  return MODE_ICON[id]?.icon ?? MCC_EMOJI[id.replace(/_/g, "")] ?? "🎮";
+}
+function labelFor(id: string): string {
+  return (
+    MCC_LABEL[id.replace(/_/g, "")] ??
+    id.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
+  );
+}
+
 /*
   ICON LINKS: paste an image link for any mode here.
   Any mode left out uses /icons/<id>.png, then falls back to the emoji.
@@ -82,7 +88,7 @@ const ICON_URLS: Partial<Record<ModeId, string>> = {
 function ModeIcon({ id, size }: { id: string; size: number }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
-    return <span style={{ fontSize: size * 0.75, lineHeight: 1 }}>{MODE_ICON[id]?.icon}</span>;
+    return <span style={{ fontSize: size * 0.75, lineHeight: 1 }}>{emojiFor(id)}</span>;
   }
   const src = ICON_URLS[id as ModeId] || `/icons/${id}.png`;
   return (
@@ -121,18 +127,19 @@ type Player = {
 const POLL_MS = 30_000;
 
 // loads /api/players now, then again every POLL_MS, and re-renders only when the data changed
-function usePlayers() {
+function usePlayers(url: string, enabled: boolean) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const last = useRef("");
 
   useEffect(() => {
+    if (!enabled) return; // only poll while this list is on screen
     let stop = false;
 
     async function load() {
       if (document.hidden) return; // pause while the tab is in the background
       try {
-        const res = await fetch("/api/players", { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const text = await res.text();
         if (stop) return;
@@ -157,7 +164,7 @@ function usePlayers() {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [url, enabled]);
 
   return { players, status };
 }
@@ -275,7 +282,6 @@ const REGION_NAME: Record<string, string> = {
   AF: "Africa", ME: "Middle East",
 };
 
-const TOTAL_SLOTS = MODES.length - 1; // one slot per mode (empty ones are dashed circles)
 
 function tierRank(t?: Tier): number {
   if (!t) return 999;
@@ -329,10 +335,25 @@ function slotColors(tier: Tier, retired: boolean) {
   };
 }
 
+// how many players are shown per page in the overall list
+const PAGE_SIZE = 100;
+
+// page numbers to show, with "…" for gaps (e.g. 1 … 4 5 6 … 12)
+function pageList(current: number, total: number): (number | "…")[] {
+  const set = new Set<number>([1, total, current - 1, current, current + 1]);
+  const nums = [...set].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out: (number | "…")[] = [];
+  nums.forEach((n, i) => {
+    if (i > 0 && n - nums[i - 1] > 1) out.push("…");
+    out.push(n);
+  });
+  return out;
+}
+
 function title(points: number): { name: string; color: string } {
   if (points >= 600) return { name: "Combat Monarch", color: "#ff4d5e" };
   if (points >= 400) return { name: "Combat Grandmaster", color: "#ff8a3c" };
-  if (points >= 200) return { name: "Combat Master", color: "#f5b942" };
+  if (points >= 250) return { name: "Combat Master", color: "#f5b942" };
   if (points >= 100) return { name: "Combat Ace", color: "#ff5c8a" };
   if (points >= 50) return { name: "Combat Specialist", color: "#a78bfa" };
   if (points >= 20) return { name: "Combat Cadet", color: "#5cb8ff" };
@@ -351,10 +372,29 @@ const BANNERS = [
 ---------------------------------------------------------------- */
 
 export default function Page() {
-  const { players, status } = usePlayers();
+  const [section, setSection] = useState<"rankings" | "minigames">("rankings");
+  const [menuOpen, setMenuOpen] = useState(false); // Rankings / Minigames dropdown in the navbar
+
+  const rank = usePlayers("/api/players", true);
+  const mcc = usePlayers("/api/mcc", section === "minigames"); // MCC Island data
+  const players = section === "rankings" ? rank.players : mcc.players;
+  const status = section === "rankings" ? rank.status : mcc.status;
+
+  // minigame tabs are built from the games found in the data (most played first)
+  const mccModes = useMemo(() => {
+    const counts = new Map<string, number>();
+    mcc.players.forEach((p) => p.tiers.forEach(([m]) => counts.set(m, (counts.get(m) ?? 0) + 1)));
+    const games = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([id]) => ({ id, label: labelFor(id), icon: emojiFor(id), color: "#aab3cc" }));
+    return [{ id: "overall", label: "Overall", icon: "🏆", color: "#f5b942" }, ...games];
+  }, [mcc.players]);
+  const modes = section === "rankings" ? MODES : mccModes;
 
   const [mode, setMode] = useState<ModeId>("overall");
   const [query, setQuery] = useState("");
+  const [searchMsg, setSearchMsg] = useState(""); // shown under the search bar when Enter finds nobody
+  const [page, setPage] = useState(1); // overall list page
   const [showRetired, setShowRetired] = useState(false); // kit tierlists: show retired players?
   const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number } | null>(null);
 
@@ -373,9 +413,50 @@ export default function Page() {
     });
   }
 
+  // pressing Enter in the search bar opens the matching player's profile
+  function submitSearch() {
+    const q = query.trim().toLowerCase();
+    if (!q) return;
+    const match =
+      players.find((p) => p.name.toLowerCase() === q) ??
+      players.find((p) => p.name.toLowerCase().startsWith(q)) ??
+      players.find((p) => p.name.toLowerCase().includes(q));
+    if (match) {
+      setSelectedName(match.name);
+      setSearchMsg("");
+    } else {
+      setSearchMsg("Player not found");
+    }
+  }
+
+  function switchSection(next: "rankings" | "minigames") {
+    setSection(next);
+    setMode("overall");
+    setPage(1);
+    setSelectedName(null);
+    setQuery("");
+    setSearchMsg("");
+    setMenuOpen(false);
+  }
+
+  function goPage(n: number) {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   // the open profile is stored by name so it updates live when the data changes
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const selected = selectedName ? players.find((p) => p.name === selectedName) ?? null : null;
+
+  // close the Rankings dropdown when clicking anywhere else
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: Event) => {
+      if (!(e.target as HTMLElement).closest(".menu")) setMenuOpen(false);
+    };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [menuOpen]);
 
   // close the profile with the Escape key
   useEffect(() => {
@@ -413,7 +494,7 @@ export default function Page() {
     const active = p.tiers.filter((e) => !isRetired(e[1], e[2])).sort(byTier);
     const retiredList = p.tiers.filter((e) => isRetired(e[1], e[2])).sort(byTier);
     const empties: TierEntry[] = Array.from(
-      { length: Math.max(0, TOTAL_SLOTS - p.tiers.length) },
+      { length: Math.max(0, modes.length - 1 - p.tiers.length) }, // one slot per mode
       () => ["overall", ""] as TierEntry
     );
     return HIGHEST_TIER_ON_RIGHT
@@ -460,7 +541,6 @@ export default function Page() {
     () =>
       [1, 2, 3, 4, 5].map((n) => {
         const items = players
-          .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
           .flatMap((p) => {
             const e = p.tiers.find(([m]) => m === mode);
             if (!e) return [];
@@ -473,11 +553,11 @@ export default function Page() {
           .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || totalPoints(b.p) - totalPoints(a.p));
         return { n, items };
       }),
-    [mode, query, players, showRetired]
+    [mode, players, showRetired]
   );
 
   const rows = useMemo(() => {
-    let list = players.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+    let list = [...players];
 
     if (mode === "overall") {
       list = [...list].sort(
@@ -493,7 +573,13 @@ export default function Page() {
         });
     }
     return list;
-  }, [mode, query, players]);
+  }, [mode, players]);
+
+  // overall list is split into pages of PAGE_SIZE players
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows =
+    mode === "overall" ? rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE) : rows;
 
   const emptyText =
     status === "loading"
@@ -514,7 +600,27 @@ export default function Page() {
 
         <nav className="links">
           <a className="muted">⌂ Home</a>
-          <a>🏆 Rankings</a>
+          <div className="menu">
+            <a className="menu-btn" onClick={() => setMenuOpen((v) => !v)}>
+              🏆 Rankings ⌄
+            </a>
+            {menuOpen && (
+              <div className="menu-pop">
+                <button
+                  className={`menu-item ${section === "rankings" ? "active" : ""}`}
+                  onClick={() => switchSection("rankings")}
+                >
+                  🏆 Rankings
+                </button>
+                <button
+                  className={`menu-item ${section === "minigames" ? "active" : ""}`}
+                  onClick={() => switchSection("minigames")}
+                >
+                  🎮 Minigames
+                </button>
+              </div>
+            )}
+          </div>
           <a>🎮 Discords ⌄</a>
           <a>📄 API Docs</a>
         </nav>
@@ -524,9 +630,14 @@ export default function Page() {
           <input
             placeholder="Search player..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSearchMsg("");
+            }}
+            onKeyDown={(e) => e.key === "Enter" && submitSearch()}
           />
           <kbd>/</kbd>
+          {searchMsg && <span className="search-msg">{searchMsg}</span>}
         </label>
       </header>
 
@@ -553,11 +664,14 @@ export default function Page() {
 
       {/* ---------- TABS ---------- */}
       <div className="tabs">
-        {MODES.map((m) => (
+        {modes.map((m) => (
           <button
             key={m.id}
             className={`tab ${mode === m.id ? "active" : ""}`}
-            onClick={() => setMode(m.id)}
+            onClick={() => {
+              setMode(m.id);
+              setPage(1);
+            }}
           >
             <span className="tab-icon">
               <ModeIcon id={m.id} size={30} />
@@ -580,7 +694,7 @@ export default function Page() {
         </div>
 
         <div className="list">
-          {rows.map((p) => {
+          {pageRows.map((p) => {
             const rank = rankOf.get(p.name) ?? 0;
             const banner = BANNERS[rank - 1] ?? { bg: "#1a2236", text: "#fff" };
             const t = title(totalPoints(p));
@@ -659,6 +773,30 @@ export default function Page() {
         )}
       </section>
 
+      {mode === "overall" && (
+        <nav className="pager" aria-label="Pages">
+          <button className="pg" disabled={safePage === 1} onClick={() => goPage(safePage - 1)}>
+            ‹
+          </button>
+          {pageList(safePage, totalPages).map((n, i) =>
+            n === "…" ? (
+              <span className="pg-dots" key={`d${i}`}>…</span>
+            ) : (
+              <button
+                key={n}
+                className={`pg ${n === safePage ? "active" : ""}`}
+                onClick={() => goPage(n)}
+              >
+                {n}
+              </button>
+            )
+          )}
+          <button className="pg" disabled={safePage === totalPages} onClick={() => goPage(safePage + 1)}>
+            ›
+          </button>
+        </nav>
+      )}
+
       {selected && (() => {
         const pts = totalPoints(selected);
         const ttl = title(pts);
@@ -697,7 +835,10 @@ export default function Page() {
 
               <div className="m-label">TIERS</div>
               <div className="tiers-box">
-                <div className="tiers">{buildSlots(selected).map(renderTierSlot)}</div>
+                <div className="tiers">{buildSlots(selected).slice(0, 8).map(renderTierSlot)}</div>
+                {buildSlots(selected).length > 8 && (
+                  <div className="tiers">{buildSlots(selected).slice(8).map(renderTierSlot)}</div>
+                )}
               </div>
             </div>
           </div>
@@ -757,10 +898,28 @@ const css = `
   .links a { cursor: pointer; color: #e8ecf5; }
   .links a:hover { color: #fff; }
   .links .muted { color: #3a4560; }
+  .menu { position: relative; }
+  .menu-btn { user-select: none; }
+  .menu-pop {
+    position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%);
+    min-width: 200px; z-index: 250; display: flex; flex-direction: column; gap: 4px;
+    background: #0e1322; border: 1px solid #1a2136; border-radius: 14px; padding: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .menu-item {
+    background: none; border: none; color: #c3cbe0; text-align: left;
+    padding: 12px 14px; border-radius: 10px; font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  .menu-item:hover { background: #161d33; color: #fff; }
+  .menu-item.active { background: #1d2740; color: #fff; }
   .search {
-    display: flex; align-items: center; gap: 10px;
+    position: relative; display: flex; align-items: center; gap: 10px;
     background: #141a2c; border-radius: 999px; padding: 10px 14px; min-width: 260px;
     color: #7b8499;
+  }
+  .search-msg {
+    position: absolute; left: 16px; top: calc(100% + 8px);
+    font-size: 14px; font-weight: 600; color: #ff4d5e; white-space: nowrap;
   }
   .search input {
     flex: 1; background: none; border: none; outline: none; color: #e8ecf5; font-size: 15px;
@@ -1015,6 +1174,20 @@ const css = `
   .tiers-box { overflow-x: auto; }
   .tiers-box .tiers { flex-wrap: nowrap; justify-content: center; gap: 8px; width: max-content; min-width: 100%; }
 
+  .tiers-box .tiers + .tiers { margin-top: 14px; }
+
+  /* page buttons under the overall list */
+  .pager { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
+  .pg {
+    min-width: 44px; height: 44px; padding: 0 14px; border-radius: 10px;
+    background: #0f1526; border: 1px solid #1a2238; color: #aab3cc;
+    font-size: 17px; font-weight: 700; cursor: pointer;
+  }
+  .pg:hover:not(:disabled) { background: #1b2438; color: #fff; }
+  .pg.active { background: #1d2740; border-color: #3a4a75; color: #fff; }
+  .pg:disabled { opacity: .35; cursor: default; }
+  .pg-dots { color: #55607d; padding: 0 4px; font-size: 18px; }
+
   .none { text-align: center; color: #55607d; padding: 40px 0; font-size: 18px; }
 
   /* responsive */
@@ -1028,6 +1201,6 @@ const css = `
     .tiers { flex-wrap: wrap; justify-content: flex-start; }
     .tier { flex: 0 0 50px; }
     .nav { flex-wrap: wrap; }
-    .links { display: none; }
+    .links > a { display: none; } /* keep only the Rankings dropdown on small screens */
   }
 `;
