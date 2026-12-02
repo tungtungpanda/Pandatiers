@@ -7,9 +7,14 @@ const base44 = createClient({
   headers: { Authorization: `Bearer ${process.env.BASE44_TOKEN}` },
 });
 
-// Name of the Base44 entity that holds the MCC Island data.
-// Change it with BASE44_MCC_ENTITY in .env.local / Vercel if yours is called something else.
-const MCC_ENTITY = process.env.BASE44_MCC_ENTITY || "MCCPlayer";
+// Name of the Base44 entity that holds the MCC Island (MCCI) data.
+// Set BASE44_MCC_ENTITY in .env.local / Vercel if yours has another name; it is tried first,
+// then the usual names below.
+const ENTITY_CANDIDATES = [
+  process.env.BASE44_MCC_ENTITY,
+  "MCCIPlayer", "MCCIslandPlayer", "MCCI", "MCCPlayer", "MCCIsland",
+  "MCCIPlayers", "MCCPlayers", "MccPlayer", "MccIPlayer", "MccIslandPlayer",
+].filter((n, i, a): n is string => !!n && a.indexOf(n) === i);
 
 const REGION_MAP: Record<string, string> = { OCE: "AU", NAE: "NA", NAW: "NA" };
 
@@ -36,16 +41,34 @@ const gameId = (k: string) =>
 type Opts = { peak?: string; retired?: boolean };
 type Entry = [string, string, Opts];
 
-// first try the MCC entity, otherwise fall back to the Player entity
-async function loadRows(): Promise<{ rows: any[]; source: string }> {
-  try {
-    const rows = await (base44.entities as any)[MCC_ENTITY].list();
-    if (Array.isArray(rows)) return { rows, source: MCC_ENTITY };
-  } catch (e) {
-    console.error(`MCC entity "${MCC_ENTITY}" not usable, falling back to Player`, e);
+// first try the MCCI entities (first one with rows wins), otherwise fall back to the Player entity
+async function loadRows(): Promise<{
+  rows: any[];
+  source: string;
+  tried: { name: string; result: string }[];
+}> {
+  const tried: { name: string; result: string }[] = [];
+  let emptyMatch: string | null = null;
+
+  for (const name of ENTITY_CANDIDATES) {
+    try {
+      const rows = await (base44.entities as any)[name].list();
+      if (Array.isArray(rows) && rows.length > 0) {
+        tried.push({ name, result: `${rows.length} rows` });
+        return { rows, source: name, tried };
+      }
+      tried.push({ name, result: "empty" });
+      emptyMatch = emptyMatch ?? name;
+    } catch (e: any) {
+      tried.push({ name, result: String(e?.message ?? e).slice(0, 80) });
+    }
   }
+
+  // an MCCI entity exists but has no rows yet
+  if (emptyMatch) return { rows: [], source: emptyMatch, tried };
+
   const rows = await (base44.entities as any).Player.list();
-  return { rows, source: "Player" };
+  return { rows, source: "Player", tried };
 }
 
 // tiers of one row. Supports { tiers: { battle_box: "HT3", ... } }
@@ -71,6 +94,13 @@ function entriesOf(r: any, skipRankingKeys: boolean): Entry[] {
 
   for (const [key, value] of Object.entries(r.tiers ?? {})) add(key, value, r.peak_tiers?.[key]);
 
+  // fields like mcci_tiers / mcc_tiers: { game: "HT3", ... } (peak_* objects are skipped)
+  for (const [k, v] of Object.entries(r ?? {})) {
+    if (/mcc/i.test(k) && !/peak/i.test(k) && v && typeof v === "object" && !Array.isArray(v)) {
+      for (const [gk, gv] of Object.entries(v as any)) add(gk, gv, null);
+    }
+  }
+
   const game = r.game ?? r.minigame ?? r.gamemode ?? r.mode;
   if (game && typeof r.tier === "string") add(String(game), r.tier, r.peak_tier);
 
@@ -79,19 +109,26 @@ function entriesOf(r: any, skipRankingKeys: boolean): Entry[] {
 
 export async function GET(req: Request) {
   try {
-    const { rows, source } = await loadRows();
+    const { rows, source, tried } = await loadRows();
     const skipRankingKeys = source === "Player";
 
     // debug helper: /api/mcc?debug=1 shows the shape of the data (no tokens, no player rows)
     if (new URL(req.url).searchParams.get("debug") === "1") {
       const tierKeys = new Set<string>();
       for (const r of rows) Object.keys(r?.tiers ?? {}).forEach((k) => tierKeys.add(k));
+      const first = rows[0] ?? {};
+      const mccFields: Record<string, any> = {};
+      for (const k of Object.keys(first)) if (/mcc/i.test(k)) mccFields[k] = first[k];
       return Response.json({
         source,
+        tried,
         count: rows.length,
-        fields: rows[0] ? Object.keys(rows[0]) : [],
+        fields: Object.keys(first),
         tierKeys: [...tierKeys],
-        sampleTiers: rows[0]?.tiers ?? null,
+        sampleTiers: first.tiers ?? null,
+        mccFields,
+        sampleGame: first.game ?? first.minigame ?? first.gamemode ?? first.mode ?? null,
+        sampleTier: first.tier ?? null,
       });
     }
 
