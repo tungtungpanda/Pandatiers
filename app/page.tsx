@@ -43,14 +43,30 @@ const MODE_ICON: Record<string, { icon: string; color: string }> = Object.fromEn
 
 // minigame (MCC Island) fallbacks. Ids come from /api/mcc in lower snake_case (e.g. "battle_box").
 // Drop /public/icons/<id>.png to use a real icon instead of the emoji.
+// the MCC Island modes shown as tabs, in this order (Overall comes first automatically)
+const MCC_GAMES = [
+  "sky_battle", "battle_box", "tgttos", "hole_in_the_wall",
+  "parkour_warrior_survivor", "dodgebolt", "pillars_of_fortune",
+];
+// other spellings found in the data -> the ids above (keys have no underscores)
+const MCC_ALIAS: Record<string, string> = {
+  skybattle: "sky_battle", battlebox: "battle_box", tgttos: "tgttos",
+  holeinthewall: "hole_in_the_wall", hitw: "hole_in_the_wall",
+  parkourwarrior: "parkour_warrior_survivor", parkourwarriorsurvivor: "parkour_warrior_survivor",
+  pws: "parkour_warrior_survivor", dodgebolt: "dodgebolt",
+  pillarsoffortune: "pillars_of_fortune", pof: "pillars_of_fortune",
+};
+function canonGame(id: string): string {
+  return MCC_ALIAS[id.replace(/_/g, "")] ?? id;
+}
 const MCC_EMOJI: Record<string, string> = {
-  battlebox: "🟦", skybattle: "☁️", tgttos: "🐔", holeinthewall: "🧱",
-  dynaball: "💣", parkourwarrior: "🏃", rocketspleef: "🚀",
+  skybattle: "🪂", battlebox: "🟦", tgttos: "🐔", holeinthewall: "🧱",
+  parkourwarriorsurvivor: "🏃", dodgebolt: "🏹", pillarsoffortune: "🏛️",
 };
 const MCC_LABEL: Record<string, string> = {
-  battlebox: "Battle Box", skybattle: "Sky Battle", tgttos: "TGTTOS",
-  holeinthewall: "Hole in the Wall", parkourwarrior: "Parkour Warrior",
-  rocketspleef: "Rocket Spleef", dynaball: "Dynaball",
+  skybattle: "Sky Battle", battlebox: "Battle Box", tgttos: "TGTTOS",
+  holeinthewall: "Hole In The Wall", parkourwarriorsurvivor: "Parkour Warrior Survivor",
+  dodgebolt: "Dodgebolt", pillarsoffortune: "Pillars of Fortune",
 };
 function emojiFor(id: string): string {
   return MODE_ICON[id]?.icon ?? MCC_EMOJI[id.replace(/_/g, "")] ?? "🎮";
@@ -377,18 +393,31 @@ export default function Page() {
 
   const rank = usePlayers("/api/players", true);
   const mcc = usePlayers("/api/mcc", section === "minigames"); // MCC Island data
-  const players = section === "rankings" ? rank.players : mcc.players;
+  const mccPlayers = useMemo(
+    () =>
+      mcc.players.map((p) => ({
+        ...p,
+        tiers: p.tiers.map(([m, t, o]) => [canonGame(m), t, o] as TierEntry),
+      })),
+    [mcc.players]
+  );
+  const players = section === "rankings" ? rank.players : mccPlayers;
   const status = section === "rankings" ? rank.status : mcc.status;
 
-  // minigame tabs are built from the games found in the data (most played first)
+  // minigame tabs: the MCC Island modes, plus any other game found in the data
   const mccModes = useMemo(() => {
-    const counts = new Map<string, number>();
-    mcc.players.forEach((p) => p.tiers.forEach(([m]) => counts.set(m, (counts.get(m) ?? 0) + 1)));
-    const games = [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([id]) => ({ id, label: labelFor(id), icon: emojiFor(id), color: "#aab3cc" }));
-    return [{ id: "overall", label: "Overall", icon: "🏆", color: "#f5b942" }, ...games];
-  }, [mcc.players]);
+    const extra = new Set<string>();
+    mccPlayers.forEach((p) =>
+      p.tiers.forEach(([m]) => {
+        if (!MCC_GAMES.includes(m)) extra.add(m);
+      })
+    );
+    const ids = [...MCC_GAMES, ...[...extra].sort()];
+    return [
+      { id: "overall", label: "Overall", icon: "🏆", color: "#f5b942" },
+      ...ids.map((id) => ({ id, label: labelFor(id), icon: emojiFor(id), color: "#aab3cc" })),
+    ];
+  }, [mccPlayers]);
   const modes = section === "rankings" ? MODES : mccModes;
 
   const [mode, setMode] = useState<ModeId>("overall");
