@@ -98,6 +98,14 @@ const ICON_URLS: Partial<Record<ModeId, string>> = {
   shieldlessuhc: "https://i.postimg.cc/kMLqNT1p/c7c27ce7-d197-4ac7-9ba3-0ecbd2f563a1.png",
   cart: "https://subtiers.net/assets/minecart-20260909-v2.png",
   diasmp: "https://subtiers.net/assets/dia_smp-20260909.png",
+  // MCC Island minigames
+  sky_battle: "https://i.postimg.cc/YqrL8bJ5/SKB-(1).png",
+  battle_box: "https://i.postimg.cc/yxLYgPRz/Battle-Box.png",
+  tgttos: "https://mccistats.com/islandcdn/games/tgttos/icon.png",
+  hole_in_the_wall: "https://i.postimg.cc/mDN6Sp8W/HITWW.png",
+  parkour_warrior_survivor: "https://i.postimg.cc/rmxzZxry/Parkour-warrior-survivor.png",
+  dodgebolt: "https://subtiers.net/assets/bow-0b52585f.svg",
+  pillars_of_fortune: "https://th.bing.com/th/id/OIP.o2OZonZck3GfLIQTS03JrgHaFH?w=251&h=180&c=7&r=0&o=7&pid=1.7&rm=3",
 };
 
 // Shows the link from ICON_URLS, else /icons/<id>.png, else the emoji
@@ -117,7 +125,7 @@ function ModeIcon({ id, size }: { id: string; size: number }) {
       referrerPolicy="no-referrer"
       style={{
         objectFit: "contain",
-        imageRendering: src.endsWith(".svg") ? "auto" : "pixelated",
+        imageRendering: src.endsWith(".svg") || MCC_GAMES.includes(id) ? "auto" : "pixelated",
       }}
       onError={() => setFailed(true)}
     />
