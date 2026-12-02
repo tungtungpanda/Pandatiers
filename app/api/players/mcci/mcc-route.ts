@@ -7,8 +7,10 @@ const base44 = createClient({
   headers: { Authorization: `Bearer ${process.env.BASE44_TOKEN}` },
 });
 
-// The MCC Island (MCCI) data lives in the "mcci" field of the Player entity.
-// If it is ever moved to its own entity, set BASE44_MCC_ENTITY to that entity's name.
+// The MCC Island (MCCI) modes live in the same Player records as the PvP modes:
+// /api/players shows only the PvP tier keys, this route shows only the other (MCCI) keys,
+// so the tiers and points are split in two. (An "mcci" field on the record is read too.)
+// If the MCCI data is ever moved to its own entity, set BASE44_MCC_ENTITY to that entity's name.
 const MCC_ENTITY = process.env.BASE44_MCC_ENTITY;
 
 const REGION_MAP: Record<string, string> = { OCE: "AU", NAE: "NA", NAW: "NA" };
@@ -34,6 +36,16 @@ const gameId = (k: string) =>
 
 type Opts = { peak?: string; retired?: boolean };
 type Entry = [string, string, Opts];
+
+// the season that has the most recently created player (same rule as /api/players)
+function newestSeason(rows: any[]): string | null {
+  let best: any = null;
+  for (const r of rows) {
+    if (!r?.season_id) continue;
+    if (!best || String(r.created_date) > String(best.created_date)) best = r;
+  }
+  return best?.season_id ?? null;
+}
 
 async function loadRows(): Promise<{ rows: any[]; source: string }> {
   if (MCC_ENTITY) {
@@ -101,7 +113,23 @@ function entriesOf(r: any, skipRankingKeys: boolean): Entry[] {
 
 export async function GET(req: Request) {
   try {
-    const { rows, source } = await loadRows();
+    const loaded = await loadRows();
+    const source = loaded.source;
+    let rows = loaded.rows;
+
+    // Player entity: same season + one row per player as /api/players, so both lists stay in sync
+    if (source === "Player") {
+      const seasonId = process.env.BASE44_SEASON_ID || newestSeason(rows);
+      const best = new Map<string, any>();
+      for (const r of rows) {
+        if (!r?.username) continue;
+        if ((r.season_id ?? null) !== (seasonId ?? null)) continue;
+        const key = String(r.username).toLowerCase();
+        const prev = best.get(key);
+        if (!prev || String(r.updated_date) > String(prev.updated_date)) best.set(key, r);
+      }
+      rows = [...best.values()];
+    }
     // the Player entity also holds the normal rankings, so skip those tier keys there
     const skipRankingKeys = source === "Player";
 
@@ -109,9 +137,12 @@ export async function GET(req: Request) {
     if (new URL(req.url).searchParams.get("debug") === "1") {
       const withMcci = rows.filter((r) => r?.mcci && typeof r.mcci === "object" && Object.keys(r.mcci).length > 0);
       const parsed = rows.filter((r) => entriesOf(r, skipRankingKeys).length > 0).length;
+      const tierKeys = new Set<string>();
+      for (const r of rows) Object.keys(r?.tiers ?? {}).forEach((k) => tierKeys.add(k));
       return Response.json({
         source,
         count: rows.length,
+        tierKeys: [...tierKeys],
         rowsWithMcciField: withMcci.length,
         rowsWithMinigameTiers: parsed,
         sampleMcci: withMcci[0]?.mcci ?? null,
