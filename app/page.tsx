@@ -105,19 +105,30 @@ const ICON_URLS: Partial<Record<ModeId, string>> = {
   hole_in_the_wall: "https://i.postimg.cc/mDN6Sp8W/HITWW.png",
   parkour_warrior_survivor: "https://i.postimg.cc/rmxzZxry/Parkour-warrior-survivor.png",
   dodgebolt: "https://subtiers.net/assets/bow-0b52585f.svg",
-  pillars_of_fortune: "https://th.bing.com/th/id/OIP.o2OZonZck3GfLIQTS03JrgHaFH?w=251&h=180&c=7&r=0&o=7&pid=1.7&rm=3",
+  pillars_of_fortune: "https://mctiers.net/tier_icons/spear.png",
 };
 
-// Shows the link from ICON_URLS, else /icons/<id>.png, else the emoji
+// Shows the link from ICON_URLS; if it fails, tries its .svg twin, then /icons/<id>.png, then the emoji
 function ModeIcon({ id, size }: { id: string; size: number }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
+  const [attempt, setAttempt] = useState(0);
+
+  // sources tried in order: your link, the .svg twin of it, /public/icons/<id>.png
+  const main = ICON_URLS[id as ModeId];
+  const sources = [
+    main,
+    main?.endsWith(".png") ? main.replace(/\.png$/, ".svg") : undefined,
+    `/icons/${id}.png`,
+  ].filter(Boolean) as string[];
+
+  if (attempt >= sources.length) {
     return <span style={{ fontSize: size * 0.75, lineHeight: 1 }}>{emojiFor(id)}</span>;
   }
-  const src = ICON_URLS[id as ModeId] || `/icons/${id}.png`;
+
+  const src = sources[attempt];
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      key={src}
       src={src}
       alt={id}
       width={size}
@@ -127,7 +138,7 @@ function ModeIcon({ id, size }: { id: string; size: number }) {
         objectFit: "contain",
         imageRendering: src.endsWith(".svg") || MCC_GAMES.includes(id) ? "auto" : "pixelated",
       }}
-      onError={() => setFailed(true)}
+      onError={() => setAttempt((a) => a + 1)}
     />
   );
 }
