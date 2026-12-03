@@ -394,6 +394,9 @@ const BANNERS = [
 /* ---- Global tab helpers ---- */
 const LADDER = [...TIER_ORDER].reverse(); // LT5 -> HT1 (lowest to highest points)
 
+// PVP and minigames: total points / AVG_DIVISOR gives the average that is turned into a tier
+const AVG_DIVISOR = 14;
+
 type AvgTier = { tier: Tier | null; next: Tier | null; pct: number };
 
 // average points -> tier reached + % of the way to the next tier
@@ -419,16 +422,21 @@ function avgToTier(avg: number): AvgTier {
   };
 }
 
+// points of the tier an average lands on (0 if below LT5)
+function tierPoints(avg: number): number {
+  const { tier } = avgToTier(avg);
+  return tier ? POINTS[tier] : 0;
+}
+
 type GlobalRow = {
   name: string;
   region: string;
   skin: string;
   pvpAvg: number;
   mccAvg: number;
-  globalAvg: number;
-  pvpPoints: number;
-  mccPoints: number;
-  globalPoints: number;
+  pvpPoints: number; // points of the PVP tier
+  mccPoints: number; // points of the minigames tier
+  globalPoints: number; // pvpPoints + mccPoints
 };
 
 function AvgCell({ avg }: { avg: number }) {
@@ -449,16 +457,9 @@ function AvgCell({ avg }: { avg: number }) {
         />
       </div>
       <span className="gnext">{next ? `${pct}% → ${next}` : "MAX"}</span>
-      <span className="gavg">{avg.toFixed(1)} avg</span>
-    </div>
-  );
-}
-
-function PointsCell({ points }: { points: number }) {
-  return (
-    <div className="gcell">
-      <span className="gpoints">{points}</span>
-      <span className="gavg">points</span>
+      <span className="gavg">
+        {avg.toFixed(1)} avg · {tier ? POINTS[tier] : 0} pts
+      </span>
     </div>
   );
 }
@@ -470,7 +471,6 @@ function PointsCell({ points }: { points: number }) {
 export default function Page() {
   const [section, setSection] = useState<"rankings" | "minigames" | "global">("rankings");
   const [menuOpen, setMenuOpen] = useState(false); // Rankings / Minigames dropdown in the navbar
-  const [globalView, setGlobalView] = useState<"points" | "average">("points"); // Global tab: sum of points or average
 
   const rank = usePlayers("/api/players", true);
   const mcc = usePlayers("/api/mcc", section !== "rankings"); // MCC Island data (also needed by Global)
@@ -510,10 +510,9 @@ export default function Page() {
   }, [mccPlayers]);
   const modes = section === "minigames" ? mccModes : MODES;
 
-  // Global list: merge PVP + minigames by player name
+  // Global list: merge PVP + minigames by player name.
+  // PVP and minigames: total points / 14 -> tier. Global points = PVP tier points + minigames tier points.
   const globalRows = useMemo(() => {
-    const pvpCount = MODES.length - 1;
-    const mccCount = Math.max(1, mccModes.length - 1);
     const map = new Map<string, GlobalRow>();
     const get = (p: Player) => {
       const k = p.name.toLowerCase();
@@ -521,41 +520,44 @@ export default function Page() {
       if (!r) {
         r = {
           name: p.name, region: p.region, skin: skinOf(p),
-          pvpAvg: 0, mccAvg: 0, globalAvg: 0,
-          pvpPoints: 0, mccPoints: 0, globalPoints: 0,
+          pvpAvg: 0, mccAvg: 0, pvpPoints: 0, mccPoints: 0, globalPoints: 0,
         };
         map.set(k, r);
       }
       return r;
     };
     rank.players.forEach((p) => {
-      const r = get(p);
-      r.pvpPoints = totalPoints(p);
-      r.pvpAvg = r.pvpPoints / pvpCount;
+      get(p).pvpAvg = totalPoints(p) / AVG_DIVISOR;
     });
     mccPlayers.forEach((p) => {
-      const r = get(p);
-      r.mccPoints = totalPoints(p);
-      r.mccAvg = r.mccPoints / mccCount;
+      get(p).mccAvg = totalPoints(p) / AVG_DIVISOR;
     });
     const list = [...map.values()];
     list.forEach((r) => {
-      r.globalAvg = (r.pvpAvg + r.mccAvg) / 2; // <- change here if you prefer another formula
-      r.globalPoints = r.pvpPoints + r.mccPoints; // e.g. HT2 pvp + HT4 minigames = 30 + 4 = 34
+      r.pvpPoints = tierPoints(r.pvpAvg);
+      r.mccPoints = tierPoints(r.mccAvg);
+      r.globalPoints = r.pvpPoints + r.mccPoints; // points come from the tiers
     });
-    const val = (r: GlobalRow) => (globalView === "points" ? r.globalPoints : r.globalAvg);
-    return list.sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name));
-  }, [rank.players, mccPlayers, mccModes, globalView]);
+    return list.sort(
+      (a, b) =>
+        b.globalPoints - a.globalPoints ||
+        b.pvpAvg + b.mccAvg - (a.pvpAvg + a.mccAvg) ||
+        a.name.localeCompare(b.name)
+    );
+  }, [rank.players, mccPlayers]);
 
   const globalRank = useMemo(() => {
-    const val = (r: GlobalRow) => (globalView === "points" ? r.globalPoints : r.globalAvg);
     const map = new Map<string, number>();
     globalRows.forEach((r, i) => {
       const prev = globalRows[i - 1];
-      map.set(r.name, prev && val(prev) === val(r) ? map.get(prev.name)! : i + 1);
+      const same =
+        prev &&
+        prev.globalPoints === r.globalPoints &&
+        prev.pvpAvg + prev.mccAvg === r.pvpAvg + r.mccAvg;
+      map.set(r.name, same ? map.get(prev.name)! : i + 1);
     });
     return map;
-  }, [globalRows, globalView]);
+  }, [globalRows]);
 
   const [mode, setMode] = useState<ModeId>("overall");
   const [query, setQuery] = useState("");
@@ -816,22 +818,6 @@ export default function Page() {
       </header>
 
       <div className="toolbar">
-        {section === "global" && (
-          <div className="gtoggle">
-            <button
-              className={globalView === "points" ? "on" : ""}
-              onClick={() => setGlobalView("points")}
-            >
-              Points
-            </button>
-            <button
-              className={globalView === "average" ? "on" : ""}
-              onClick={() => setGlobalView("average")}
-            >
-              Average
-            </button>
-          </div>
-        )}
         {mode !== "overall" && (
           <button
             className={`retired-btn ${showRetired ? "on" : ""}`}
@@ -882,7 +868,6 @@ export default function Page() {
             <span className="c-rank">#</span>
             <span className="c-player">PLAYER</span>
             <span className="c-region">REGION</span>
-            <span className="c-tiers">GLOBAL</span>
             <span className="c-tiers">PVP</span>
             <span className="c-tiers">MINIGAMES</span>
           </div>
@@ -891,7 +876,6 @@ export default function Page() {
               const pos = globalRank.get(g.name) ?? 0;
               const banner = BANNERS[pos - 1] ?? { bg: "#1a2236", text: "#fff" };
               const t = title(g.globalPoints);
-              const pointsView = globalView === "points";
               return (
                 <article className="row grow" key={g.name} onClick={() => setSelectedName(g.name)}>
                   <div className="rank" style={{ background: banner.bg }}>
@@ -900,32 +884,17 @@ export default function Page() {
                   </div>
                   <div className="who">
                     <h3>{g.name}</h3>
-                    {pointsView ? (
-                      <p>
-                        <span className="gem" style={{ color: t.color }}>◆</span>
-                        <span className="rank-title">{t.name}</span>{" "}
-                        <span className="pts">({g.globalPoints} points)</span>
-                      </p>
-                    ) : (
-                      <p><span className="pts">{g.globalAvg.toFixed(1)} avg points</span></p>
-                    )}
+                    <p>
+                      <span className="gem" style={{ color: t.color }}>◆</span>
+                      <span className="rank-title">{t.name}</span>{" "}
+                      <span className="pts">({g.globalPoints} points)</span>
+                    </p>
                   </div>
                   <div className="region-cell">
                     <span className={`region ${g.region}`}>{g.region}</span>
                   </div>
-                  {pointsView ? (
-                    <>
-                      <PointsCell points={g.globalPoints} />
-                      <PointsCell points={g.pvpPoints} />
-                      <PointsCell points={g.mccPoints} />
-                    </>
-                  ) : (
-                    <>
-                      <AvgCell avg={g.globalAvg} />
-                      <AvgCell avg={g.pvpAvg} />
-                      <AvgCell avg={g.mccAvg} />
-                    </>
-                  )}
+                  <AvgCell avg={g.pvpAvg} />
+                  <AvgCell avg={g.mccAvg} />
                 </article>
               );
             })}
@@ -1440,19 +1409,12 @@ const css = `
   .none { text-align: center; color: #55607d; padding: 40px 0; font-size: 18px; }
 
   /* global tab */
-  .ghead, .grow { grid-template-columns: 230px minmax(180px, 1fr) 90px repeat(3, 200px); min-width: 1200px; }
+  .ghead, .grow { grid-template-columns: 230px minmax(180px, 1fr) 90px repeat(2, 260px); min-width: 1100px; }
   .gcell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .gbar { width: 140px; height: 8px; border-radius: 999px; background: #1a2238; overflow: hidden; }
   .gfill { height: 100%; border-radius: 999px; }
   .gnext { font-size: 14px; font-weight: 600; color: #7f8aa8; }
   .gavg { font-size: 13px; color: #55607d; }
-  .gpoints { font-size: 26px; font-weight: 800; color: #e8ecf5; }
-  .gtoggle { display: flex; background: #161d33; border-radius: 10px; padding: 4px; margin-right: auto; }
-  .gtoggle button {
-    background: none; border: none; color: #aab3cc; padding: 8px 16px;
-    border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
-  }
-  .gtoggle button.on { background: #1d2740; color: #fff; }
 
   /* responsive */
   @media (max-width: 1100px) {
