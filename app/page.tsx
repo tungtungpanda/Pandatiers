@@ -391,16 +391,76 @@ const BANNERS = [
   { bg: "linear-gradient(135deg,#c9772b 0%,#c9772b 55%,#b2661f 55%)", text: "#fff" },
 ];
 
+/* ---- Global tab helpers ---- */
+const LADDER = [...TIER_ORDER].reverse(); // LT5 -> HT1 (lowest to highest points)
+
+type AvgTier = { tier: Tier | null; next: Tier | null; pct: number };
+
+// average points -> tier reached + % of the way to the next tier
+function avgToTier(avg: number): AvgTier {
+  let idx = -1;
+  LADDER.forEach((t, i) => {
+    if (avg >= POINTS[t]) idx = i;
+  });
+  if (idx === -1) {
+    return {
+      tier: null,
+      next: LADDER[0],
+      pct: Math.min(99, Math.floor((avg / POINTS[LADDER[0]]) * 100)),
+    };
+  }
+  if (idx === LADDER.length - 1) return { tier: LADDER[idx], next: null, pct: 100 };
+  const lo = POINTS[LADDER[idx]];
+  const hi = POINTS[LADDER[idx + 1]];
+  return {
+    tier: LADDER[idx],
+    next: LADDER[idx + 1],
+    pct: Math.floor(((avg - lo) / (hi - lo)) * 100),
+  };
+}
+
+type GlobalRow = {
+  name: string;
+  region: string;
+  skin: string;
+  pvpAvg: number;
+  mccAvg: number;
+  globalAvg: number;
+};
+
+function AvgCell({ avg }: { avg: number }) {
+  const { tier, next, pct } = avgToTier(avg);
+  const c = tier ? slotColors(tier, false) : null;
+  return (
+    <div className="gcell">
+      <span
+        className="tier-pill"
+        style={c ? { color: c.text, background: c.bg } : { color: "#55607d" }}
+      >
+        {tier ?? "–"}
+      </span>
+      <div className="gbar">
+        <div
+          className="gfill"
+          style={{ width: `${pct}%`, background: tier ? tierColor(tier) : "#55607d" }}
+        />
+      </div>
+      <span className="gnext">{next ? `${pct}% → ${next}` : "MAX"}</span>
+      <span className="gavg">{avg.toFixed(1)} avg</span>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------
    PAGE
 ---------------------------------------------------------------- */
 
 export default function Page() {
-  const [section, setSection] = useState<"rankings" | "minigames">("rankings");
+  const [section, setSection] = useState<"rankings" | "minigames" | "global">("rankings");
   const [menuOpen, setMenuOpen] = useState(false); // Rankings / Minigames dropdown in the navbar
 
   const rank = usePlayers("/api/players", true);
-  const mcc = usePlayers("/api/mcc", section === "minigames"); // MCC Island data
+  const mcc = usePlayers("/api/mcc", section !== "rankings"); // MCC Island data (also needed by Global)
   const mccPlayers = useMemo(
     () =>
       mcc.players.map((p) => ({
@@ -409,8 +469,17 @@ export default function Page() {
       })),
     [mcc.players]
   );
-  const players = section === "rankings" ? rank.players : mccPlayers;
-  const status = section === "rankings" ? rank.status : mcc.status;
+  const players = section === "minigames" ? mccPlayers : rank.players;
+  const status =
+    section === "minigames"
+      ? mcc.status
+      : section === "global"
+      ? rank.status === "error" && mcc.status === "error"
+        ? "error"
+        : rank.status === "loading" || mcc.status === "loading"
+        ? "loading"
+        : "ok"
+      : rank.status;
 
   // minigame tabs: the MCC Island modes, plus any other game found in the data
   const mccModes = useMemo(() => {
@@ -426,7 +495,43 @@ export default function Page() {
       ...ids.map((id) => ({ id, label: labelFor(id), icon: emojiFor(id), color: "#aab3cc" })),
     ];
   }, [mccPlayers]);
-  const modes = section === "rankings" ? MODES : mccModes;
+  const modes = section === "minigames" ? mccModes : MODES;
+
+  // Global list: merge PVP + minigames by player name
+  const globalRows = useMemo(() => {
+    const pvpCount = MODES.length - 1;
+    const mccCount = Math.max(1, mccModes.length - 1);
+    const map = new Map<string, GlobalRow>();
+    const get = (p: Player) => {
+      const k = p.name.toLowerCase();
+      let r = map.get(k);
+      if (!r) {
+        r = { name: p.name, region: p.region, skin: skinOf(p), pvpAvg: 0, mccAvg: 0, globalAvg: 0 };
+        map.set(k, r);
+      }
+      return r;
+    };
+    rank.players.forEach((p) => {
+      get(p).pvpAvg = totalPoints(p) / pvpCount;
+    });
+    mccPlayers.forEach((p) => {
+      get(p).mccAvg = totalPoints(p) / mccCount;
+    });
+    const list = [...map.values()];
+    list.forEach((r) => {
+      r.globalAvg = (r.pvpAvg + r.mccAvg) / 2; // <- change here if you prefer another formula
+    });
+    return list.sort((a, b) => b.globalAvg - a.globalAvg || a.name.localeCompare(b.name));
+  }, [rank.players, mccPlayers, mccModes]);
+
+  const globalRank = useMemo(() => {
+    const map = new Map<string, number>();
+    globalRows.forEach((r, i) => {
+      const prev = globalRows[i - 1];
+      map.set(r.name, prev && prev.globalAvg === r.globalAvg ? map.get(prev.name)! : i + 1);
+    });
+    return map;
+  }, [globalRows]);
 
   const [mode, setMode] = useState<ModeId>("overall");
   const [query, setQuery] = useState("");
@@ -466,7 +571,7 @@ export default function Page() {
     }
   }
 
-  function switchSection(next: "rankings" | "minigames") {
+  function switchSection(next: "rankings" | "minigames" | "global") {
     setSection(next);
     setMode("overall");
     setPage(1);
@@ -613,10 +718,12 @@ export default function Page() {
   }, [mode, players]);
 
   // overall list is split into pages of PAGE_SIZE players
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const listLen = section === "global" ? globalRows.length : rows.length;
+  const totalPages = Math.max(1, Math.ceil(listLen / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageRows =
     mode === "overall" ? rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE) : rows;
+  const globalPageRows = globalRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const emptyText =
     status === "loading"
@@ -643,6 +750,12 @@ export default function Page() {
             </a>
             {menuOpen && (
               <div className="menu-pop">
+                <button
+                  className={`menu-item ${section === "global" ? "active" : ""}`}
+                  onClick={() => switchSection("global")}
+                >
+                  🌍 Global
+                </button>
                 <button
                   className={`menu-item ${section === "rankings" ? "active" : ""}`}
                   onClick={() => switchSection("rankings")}
@@ -700,28 +813,66 @@ export default function Page() {
       </div>
 
       {/* ---------- TABS ---------- */}
-      <div className="tabs">
-        {modes.map((m) => (
-          <button
-            key={m.id}
-            className={`tab ${mode === m.id ? "active" : ""}`}
-            onClick={() => {
-              setMode(m.id);
-              setPage(1);
-            }}
-          >
-            <span className="tab-icon">
-              <ModeIcon id={m.id} size={30} />
-            </span>
-            <span>{m.label}</span>
-          </button>
-        ))}
-      </div>
+      {section !== "global" && (
+        <div className="tabs">
+          {modes.map((m) => (
+            <button
+              key={m.id}
+              className={`tab ${mode === m.id ? "active" : ""}`}
+              onClick={() => {
+                setMode(m.id);
+                setPage(1);
+              }}
+            >
+              <span className="tab-icon">
+                <ModeIcon id={m.id} size={30} />
+              </span>
+              <span>{m.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* ---------- PANEL ---------- */}
-      <section className="panel">
+      <section className={`panel ${section === "global" ? "round" : ""}`}>
 
-        {mode === "overall" ? (
+        {section === "global" ? (
+        <div className="scroll">
+          <div className="head ghead">
+            <span className="c-rank">#</span>
+            <span className="c-player">PLAYER</span>
+            <span className="c-region">REGION</span>
+            <span className="c-tiers">GLOBAL</span>
+            <span className="c-tiers">PVP</span>
+            <span className="c-tiers">MINIGAMES</span>
+          </div>
+          <div className="list">
+            {globalPageRows.map((g) => {
+              const pos = globalRank.get(g.name) ?? 0;
+              const banner = BANNERS[pos - 1] ?? { bg: "#1a2236", text: "#fff" };
+              return (
+                <article className="row grow" key={g.name} onClick={() => setSelectedName(g.name)}>
+                  <div className="rank" style={{ background: banner.bg }}>
+                    <span className="rank-num">{pos}.</span>
+                    <SkinImg className="rank-skin" skin={g.skin} kind="bust" alt={g.name} />
+                  </div>
+                  <div className="who">
+                    <h3>{g.name}</h3>
+                    <p><span className="pts">{g.globalAvg.toFixed(1)} avg points</span></p>
+                  </div>
+                  <div className="region-cell">
+                    <span className={`region ${g.region}`}>{g.region}</span>
+                  </div>
+                  <AvgCell avg={g.globalAvg} />
+                  <AvgCell avg={g.pvpAvg} />
+                  <AvgCell avg={g.mccAvg} />
+                </article>
+              );
+            })}
+            {globalRows.length === 0 && <p className="none">{emptyText}</p>}
+          </div>
+        </div>
+        ) : mode === "overall" ? (
         <div className="scroll">
         <div className="head">
           <span className="c-rank">#</span>
@@ -988,6 +1139,7 @@ const css = `
     border-radius: 0 18px 18px 18px;
     padding: 24px 26px 30px;
   }
+  .panel.round { border-radius: 18px; }
   .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 22px; margin-bottom: 16px; }
   .info-btn {
     background: #161d33; color: #e8ecf5; border: none; border-radius: 10px;
@@ -1226,6 +1378,14 @@ const css = `
   .pg-dots { color: #55607d; padding: 0 4px; font-size: 18px; }
 
   .none { text-align: center; color: #55607d; padding: 40px 0; font-size: 18px; }
+
+  /* global tab */
+  .ghead, .grow { grid-template-columns: 230px minmax(180px, 1fr) 90px repeat(3, 200px); min-width: 1200px; }
+  .gcell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .gbar { width: 140px; height: 8px; border-radius: 999px; background: #1a2238; overflow: hidden; }
+  .gfill { height: 100%; border-radius: 999px; }
+  .gnext { font-size: 14px; font-weight: 600; color: #7f8aa8; }
+  .gavg { font-size: 13px; color: #55607d; }
 
   /* responsive */
   @media (max-width: 1100px) {
