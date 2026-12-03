@@ -394,8 +394,9 @@ const BANNERS = [
 /* ---- Global tab helpers ---- */
 const LADDER = [...TIER_ORDER].reverse(); // LT5 -> HT1 (lowest to highest points)
 
-// PVP and minigames: total points / AVG_DIVISOR gives the average that is turned into a tier
-const AVG_DIVISOR = 14;
+// total points / divisor gives the average that is turned into a tier
+const PVP_DIVISOR = 14; // PVP
+const MCC_DIVISOR = 7; // minigames
 
 type AvgTier = { tier: Tier | null; next: Tier | null; pct: number };
 
@@ -511,7 +512,7 @@ export default function Page() {
   const modes = section === "minigames" ? mccModes : MODES;
 
   // Global list: merge PVP + minigames by player name.
-  // PVP and minigames: total points / 14 -> tier. Global points = PVP tier points + minigames tier points.
+  // PVP: total points / 14 -> tier. Minigames: total points / 7 -> tier. Global points = PVP tier points + minigames tier points.
   const globalRows = useMemo(() => {
     const map = new Map<string, GlobalRow>();
     const get = (p: Player) => {
@@ -527,10 +528,10 @@ export default function Page() {
       return r;
     };
     rank.players.forEach((p) => {
-      get(p).pvpAvg = totalPoints(p) / AVG_DIVISOR;
+      get(p).pvpAvg = totalPoints(p) / PVP_DIVISOR;
     });
     mccPlayers.forEach((p) => {
-      get(p).mccAvg = totalPoints(p) / AVG_DIVISOR;
+      get(p).mccAvg = totalPoints(p) / MCC_DIVISOR;
     });
     const list = [...map.values()];
     list.forEach((r) => {
