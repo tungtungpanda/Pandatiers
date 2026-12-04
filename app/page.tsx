@@ -1064,10 +1064,7 @@ export default function Page() {
 
               <div className="m-label">TIERS</div>
               <div className="tiers-box">
-                <div className="tiers">{buildSlots(selected).slice(0, 8).map(renderTierSlot)}</div>
-                {buildSlots(selected).length > 8 && (
-                  <div className="tiers">{buildSlots(selected).slice(8).map(renderTierSlot)}</div>
-                )}
+                <div className="tiers">{buildSlots(selected).map(renderTierSlot)}</div>
               </div>
             </div>
           </div>
@@ -1257,7 +1254,8 @@ const css = `
 
   /* player */
   .who { padding-left: 12px; }
-  .who h3 { font-size: 32px; font-weight: 600; letter-spacing: -.2px; line-height: 1.1; }
+  .who h3 { font-size: 32px; font-weight: 600; letter-spacing: -.2px; line-height: 1.1; cursor: pointer; width: fit-content; }
+  .who h3:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
   .who p { margin-top: 6px; font-size: 19px; font-weight: 500; color: #c3cbe0; display: flex; align-items: center; gap: 6px; }
   .gem { font-size: 20px; }
   .pts { color: #5f6a88; }
@@ -1401,10 +1399,12 @@ const css = `
     background: #131b2e; border: 2px solid #1f2842; border-radius: 14px;
     padding: 14px 10px; text-align: left;
   }
-  .tiers-box { overflow-x: auto; }
-  .tiers-box .tiers { flex-wrap: nowrap; justify-content: center; gap: 8px; width: max-content; min-width: 100%; }
-
-  .tiers-box .tiers + .tiers { margin-top: 14px; }
+  .tiers-box { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #2a3556 transparent; }
+  .tiers-box .tiers { flex-wrap: nowrap; justify-content: center; gap: 8px; width: max-content; min-width: 100%; padding-bottom: 6px; }
+  .tiers-box::-webkit-scrollbar { height: 8px; }
+  .tiers-box::-webkit-scrollbar-track { background: transparent; margin: 0 10px; }
+  .tiers-box::-webkit-scrollbar-thumb { background: #26324d; border-radius: 999px; }
+  .tiers-box::-webkit-scrollbar-thumb:hover { background: #3a4a75; }
 
   /* page buttons under the overall list */
   .pager { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
