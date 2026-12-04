@@ -1352,7 +1352,7 @@ const css = `
     display: grid; place-items: center; padding: 16px; overflow-y: auto;
   }
   .modal {
-    position: relative; width: min(980px, 100%); max-height: 94vh; overflow-y: auto;
+    position: relative; width: min(600px, 100%); max-height: 94vh; overflow-y: auto;
     background: #0f1523; border: 1px solid #1a2238; border-radius: 22px;
     padding: 34px 24px 26px; text-align: center;
   }
