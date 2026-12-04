@@ -976,7 +976,7 @@ export default function Page() {
                 </div>
                 {col.items.map(({ p, tier, retired }) => (
                   <div
-                    className={`prow ${retired ? "ret" : ""}`}
+                    className={`prow ${tier.startsWith("HT") ? "ht" : tier.startsWith("MT") ? "mt" : "lt"} ${retired ? "ret" : ""}`}
                     key={p.name}
                     onClick={() => setSelectedName(p.name)}
                     style={{ borderLeftColor: regionColor(p.region) }}
@@ -996,7 +996,7 @@ export default function Page() {
                     <span className="pname">{p.name}</span>
                     <Chevron
                       double={tier.startsWith("HT")}
-                      color={retired ? "#a78bfa" : tier.startsWith("HT") ? "#8f9bbd" : "#586285"}
+                      color={retired ? "#a78bfa" : tier.startsWith("HT") ? "#6f84b5" : tier.startsWith("MT") ? "#4a5a85" : "#2c3a5e"}
                     />
                   </div>
                 ))}
@@ -1332,14 +1332,20 @@ const css = `
   .prow {
     position: relative; display: flex; align-items: center; gap: 14px;
     height: 66px; padding: 0 16px 0 12px;
-    background: #151d30; border-left: 3px solid transparent;
+    background: #131b2c; border-left: 3px solid transparent;
     font-size: 21px; font-weight: 500; color: #e8ecf5;
   }
-  .prow:hover { background: #26324d; }
+  .prow.ht { background: #27314a; }
+  .prow.mt { background: #1d2740; }
+  .prow.lt { background: #131b2c; }
+  .prow:hover, .prow.ht:hover, .prow.mt:hover, .prow.lt:hover { background: #33405f; }
   .prow.ret { background: #231a3d; color: #c4b0f5; }
   .prow.ret:hover { background: #2f2352; }
   .prow.ret .phead { opacity: .85; }
-  .phead { width: 46px; height: 56px; object-fit: contain; object-position: center bottom; flex: 0 0 auto; }
+  .phead {
+    width: 54px; height: 54px; border-radius: 50%; flex: 0 0 auto;
+    object-fit: cover; object-position: center top; background: rgba(255,255,255,.07);
+  }
   .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pregion {
     display: none; position: absolute; left: -3px; top: 0; bottom: 0; width: 60px;
