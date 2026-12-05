@@ -352,6 +352,11 @@ function tierColor(t: Tier): string {
 const TIER_TEXT: Record<string, string> = {
   HT1: "#f2c14e", LT1: "#e0b552",
   HT2: "#e6ebf7", MT2: "#c9d0e2", LT2: "#a2abbe",
+  HT5: "#8f82a8", MT5: "#7a6f91", LT5: "#655b79",
+};
+// solid pill fill for tier 5 (HT5 / MT5 = the middle / LT5)
+const TIER_BG: Record<string, string> = {
+  HT5: "#2b2c3d", MT5: "#292b3c", LT5: "#262a3a",
 };
 // how strong the pill fill is (hex alpha), HT stronger than LT
 const FILL_ALPHA: Record<string, string> = {
@@ -367,7 +372,7 @@ function slotColors(tier: Tier, retired: boolean) {
   const ringAlpha = n === 3 ? "99" : tier.startsWith("LT") ? "55" : "66";
   return {
     ring: `${base}${ringAlpha}`,
-    bg: `${base}${FILL_ALPHA[tier] ?? "55"}`,
+    bg: TIER_BG[tier] ?? `${base}${FILL_ALPHA[tier] ?? "55"}`,
     text,
   };
 }
