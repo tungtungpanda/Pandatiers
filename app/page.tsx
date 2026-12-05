@@ -377,6 +377,13 @@ function slotColors(tier: Tier, retired: boolean) {
   };
 }
 
+// text thickness of the tier pills: HT thickest, MT in between, LT thinnest
+function tierWeight(tier: Tier): number {
+  if (tier.startsWith("HT")) return 800;
+  if (tier.startsWith("MT")) return 750;
+  return 700;
+}
+
 // how many players are shown per page in the overall list
 const PAGE_SIZE = 100;
 
@@ -465,7 +472,7 @@ function AvgCell({ avg }: { avg: number }) {
     <div className="gcell">
       <span
         className="tier-pill"
-        style={c ? { color: c.text, background: c.bg } : { color: "#55607d" }}
+        style={c ? { color: c.text, background: c.bg, fontWeight: tier ? tierWeight(tier) : undefined } : { color: "#55607d" }}
       >
         {tier ?? "–"}
       </span>
@@ -715,7 +722,11 @@ export default function Page() {
         </div>
         <span
           className={`tier-pill ${retired ? "retired" : ""}`}
-          style={retired ? { color: c.text } : { color: c.text, background: c.bg }}
+          style={
+            retired
+              ? { color: c.text, fontWeight: tierWeight(tier) }
+              : { color: c.text, background: c.bg, fontWeight: tierWeight(tier) }
+          }
         >
           {tier}
         </span>
