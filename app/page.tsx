@@ -377,10 +377,9 @@ function slotColors(tier: Tier, retired: boolean) {
   };
 }
 
-// text thickness of the tier pills: HT thickest, MT in between, LT thinnest
+// text thickness of the tier pills (same for every tier)
 function tierWeight(tier: Tier): number {
-  if (tier.startsWith("HT")) return 800;
-  if (tier.startsWith("MT")) return 750;
+  void tier;
   return 700;
 }
 
