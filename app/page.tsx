@@ -270,6 +270,39 @@ const skinOf = (p: Player) => p.skin || p.name;
 // the default skin shown when a player's skin fails to load
 const STEVE = "MHF_Steve";
 
+type SkinKind = "bust" | "head" | "mini";
+
+// image url of a skin (the lists use "mini" so the same file is shared and cached)
+function skinSrc(kind: SkinKind, name: string): string {
+  const n = encodeURIComponent(name);
+  return kind === "bust"
+    ? `https://visage.surgeplay.com/bust/256/${n}`
+    : kind === "mini"
+    ? `https://visage.surgeplay.com/bust/128/${n}`
+    : `https://mc-heads.net/avatar/${n}/32`;
+}
+
+// warms the browser cache with skins that are about to be shown (a few at a time, so
+// the visible ones are never held up). Returns a function that stops it.
+const preloadedSkins = new Set<string>();
+function preloadSkins(names: string[]): () => void {
+  const queue = names.map((n) => skinSrc("mini", n)).filter((u) => !preloadedSkins.has(u));
+  let i = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const step = () => {
+    queue.slice(i, i + 6).forEach((u) => {
+      preloadedSkins.add(u);
+      const im = new Image();
+      im.decoding = "async";
+      im.src = u;
+    });
+    i += 6;
+    if (i < queue.length) timer = setTimeout(step, 120);
+  };
+  step();
+  return () => timer && clearTimeout(timer);
+}
+
 // skin image that falls back to Steve if the skin can't be loaded
 function SkinImg({
   skin,
@@ -277,22 +310,19 @@ function SkinImg({
   alt,
   className,
   size,
+  eager,
 }: {
   skin: string;
-  kind: "bust" | "head" | "mini";
+  kind: SkinKind;
   alt: string;
   className?: string;
   size?: number;
+  eager?: boolean; // load right away (top of the page, profile) instead of when scrolled near
 }) {
   // remember which skin failed, so a new skin name gets a fresh try
   const [failedFor, setFailedFor] = useState<string | null>(null);
   const name = failedFor === skin ? STEVE : skin;
-  const src =
-    kind === "bust"
-      ? `https://visage.surgeplay.com/bust/256/${encodeURIComponent(name)}`
-      : kind === "mini"
-      ? `https://visage.surgeplay.com/bust/128/${encodeURIComponent(name)}`
-      : `https://mc-heads.net/avatar/${encodeURIComponent(name)}/32`;
+  const src = skinSrc(kind, name);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -301,6 +331,8 @@ function SkinImg({
       alt={alt}
       width={size}
       height={size}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
       onError={() => {
         if (failedFor !== skin) setFailedFor(skin);
       }}
@@ -733,6 +765,20 @@ export default function Page() {
     [players]
   );
 
+  // open the connection to the skin servers as early as possible
+  useEffect(() => {
+    ["https://visage.surgeplay.com", "https://mc-heads.net"].forEach((href) => {
+      if (document.querySelector(`link[rel="preconnect"][href="${href}"]`)) return;
+      const l = document.createElement("link");
+      l.rel = "preconnect";
+      l.href = href;
+      document.head.appendChild(l);
+    });
+  }, []);
+
+  // load the skins of the leaderboard in the background so scrolling / paging shows them instantly
+  useEffect(() => preloadSkins(ranking.slice(0, 200).map(skinOf)), [ranking]);
+
   // players with the same points share the same rank (1, 2, 2, 4, ...)
   const rankOf = useMemo(() => {
     const map = new Map<string, number>();
@@ -976,7 +1022,7 @@ export default function Page() {
                     <div className="hp-top">
                       <div className="hp-banner" style={{ background: banner.bg }}>
                         <span className="hp-num">{rankOf.get(p.name) ?? i + 1}.</span>
-                        <SkinImg className="hp-skin" skin={skinOf(p)} kind="mini" alt={p.name} />
+                        <SkinImg className="hp-skin" skin={skinOf(p)} kind="mini" alt={p.name} eager />
                       </div>
                       <div className="hp-who">
                         <h3>{p.name}</h3>
@@ -1121,7 +1167,7 @@ export default function Page() {
                 <article className="row grow" key={g.name} onClick={() => setSelectedName(g.name)}>
                   <div className="rank" style={{ background: banner.bg }}>
                     <span className="rank-num">{pos}.</span>
-                    <SkinImg className="rank-skin" skin={g.skin} kind="bust" alt={g.name} />
+                    <SkinImg className="rank-skin" skin={g.skin} kind="mini" alt={g.name} />
                   </div>
                   <div className="who">
                     <h3>{g.name}</h3>
@@ -1168,7 +1214,7 @@ export default function Page() {
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
-                    kind="bust"
+                    kind="mini"
                     alt={p.name}
                   />
                 </div>
@@ -1272,7 +1318,7 @@ export default function Page() {
               <button className="close" onClick={() => setSelectedName(null)} aria-label="Close">✕</button>
 
               <div className="avatar">
-                <SkinImg skin={skinOf(selected)} kind="bust" alt={selected.name} />
+                <SkinImg skin={skinOf(selected)} kind="bust" alt={selected.name} eager />
               </div>
               <h2>{selected.name}</h2>
 
