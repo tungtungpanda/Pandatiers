@@ -41,6 +41,7 @@ const MODES: { id: ModeId; label: string; icon: string; color: string }[] = [
 const MAIN_MODES = ["uhc", "axe", "sword", "nethpot", "pot", "vanilla", "smp", "mace"];
 const SUB_MODES = ["spear", "ogv", "speed", "shieldlessuhc", "cart", "diasmp"];
 type TierFilter = "both" | "main" | "sub";
+type Section = "home" | "rankings" | "minigames" | "global";
 const TIER_FILTERS: [TierFilter, string][] = [
   ["both", "Both"],
   ["main", "Main Tiers"],
@@ -504,11 +505,11 @@ function AvgCell({ avg }: { avg: number }) {
 ---------------------------------------------------------------- */
 
 export default function Page() {
-  const [section, setSection] = useState<"rankings" | "minigames" | "global">("rankings");
+  const [section, setSection] = useState<Section>("home");
   const [menuOpen, setMenuOpen] = useState(false); // Rankings / Minigames dropdown in the navbar
 
   const rank = usePlayers("/api/players", true);
-  const mcc = usePlayers("/api/mcc", section !== "rankings"); // MCC Island data (also needed by Global)
+  const mcc = usePlayers("/api/mcc", section === "minigames" || section === "global"); // MCC Island data (also needed by Global)
   const mccPlayers = useMemo(
     () =>
       mcc.players.map((p) => ({
@@ -614,6 +615,16 @@ export default function Page() {
   const [query, setQuery] = useState("");
   const [searchMsg, setSearchMsg] = useState(""); // shown under the search bar when Enter finds nobody
   const [page, setPage] = useState(1); // overall list page
+  const [copied, setCopied] = useState(false); // "copied" feedback on the home page server IP
+  async function copyIp() {
+    try {
+      await navigator.clipboard.writeText("mcpvp.club");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard not available */
+    }
+  }
   const [showRetired, setShowRetired] = useState(false); // kit tierlists: show retired players?
   const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number } | null>(null);
 
@@ -648,7 +659,7 @@ export default function Page() {
     }
   }
 
-  function switchSection(next: "rankings" | "minigames" | "global") {
+  function switchSection(next: Section) {
     setSection(next);
     setMode("overall");
     setPage(1);
@@ -759,6 +770,33 @@ export default function Page() {
     );
   }
 
+  // small tier icon + pill used on the home page top players
+  function renderMiniSlot([m, tier, opts]: TierEntry, idx: number) {
+    const retired = isRetired(tier, opts);
+    const c = slotColors(tier, retired);
+    return (
+      <div
+        className="mini"
+        key={idx}
+        onMouseEnter={(e) => showTip(e, tier, opts)}
+        onMouseLeave={() => setTip(null)}
+      >
+        <div
+          className={`mini-icon ${retired ? "retired" : ""}`}
+          style={retired ? undefined : { borderColor: c.ring }}
+        >
+          <ModeIcon id={m} size={18} />
+        </div>
+        <span
+          className="mini-pill"
+          style={retired ? { color: c.text } : { color: c.text, background: c.bg }}
+        >
+          {tier}
+        </span>
+      </div>
+    );
+  }
+
   // kit tierlist view: one column per tier number (1..5)
   const columns = useMemo(
     () =>
@@ -819,12 +857,14 @@ export default function Page() {
 
       {/* ---------- NAVBAR ---------- */}
       <header className="nav">
-        <div className="logo">
+        <div className="logo" onClick={() => switchSection("home")} style={{ cursor: "pointer" }}>
           PANDATIERS
         </div>
 
         <nav className="links">
-          <a className="muted">⌂ Home</a>
+          <a className={section === "home" ? "active" : ""} onClick={() => switchSection("home")}>
+            ⌂ Home
+          </a>
           <div className="menu">
             <a className="menu-btn" onClick={() => setMenuOpen((v) => !v)}>
               🏆 Rankings ⌄
@@ -872,6 +912,93 @@ export default function Page() {
         </label>
       </header>
 
+      {/* ---------- HOME ---------- */}
+      {section === "home" && (
+        <>
+          <section className="hero">
+            <div className="hero-left">
+              <div className="hero-logo">PANDATIERS</div>
+              <h1>The Minecraft PvP Tier List</h1>
+              <p>
+                PandaTiers is a Minecraft PvP tier list. Players are tested in {MODES.length - 1}{" "}
+                gamemodes, placed in tiers from Tier 1 to Tier 5, and ranked on one overall
+                leaderboard.
+              </p>
+              <div className="hero-btns">
+                <button className="btn-primary" onClick={() => switchSection("rankings")}>
+                  View rankings →
+                </button>
+                <button className="btn-secondary">Get tier tested</button>
+              </div>
+            </div>
+
+            <div className="hero-right">
+              <div className="hr-head">
+                <span>🏆 TOP PLAYERS</span>
+                <a onClick={() => switchSection("rankings")}>Full leaderboard →</a>
+              </div>
+              {ranking.slice(0, 3).map((p, i) => {
+                const pts = totalPoints(p);
+                const t = title(pts);
+                const banner = BANNERS[i] ?? BANNERS[2];
+                const tiers = buildSlots(p).filter((e) => e[1]);
+                return (
+                  <article className="hp" key={p.name} onClick={() => setSelectedName(p.name)}>
+                    <div className="hp-top">
+                      <div className="hp-banner" style={{ background: banner.bg }}>
+                        <span className="hp-num">{rankOf.get(p.name) ?? i + 1}.</span>
+                        <SkinImg className="hp-skin" skin={skinOf(p)} kind="mini" alt={p.name} />
+                      </div>
+                      <div className="hp-who">
+                        <h3>{p.name}</h3>
+                        <p>
+                          <span style={{ color: t.color }}>◆</span>{" "}
+                          <span className="hp-title">{t.name}</span>{" "}
+                          <span className="pts">({pts} points)</span>
+                        </p>
+                      </div>
+                      <span className={`region hp-region ${p.region}`}>{p.region}</span>
+                    </div>
+                    <div className="hp-tiers">{tiers.map(renderMiniSlot)}</div>
+                  </article>
+                );
+              })}
+              {ranking.length === 0 && <p className="none">{emptyText}</p>}
+            </div>
+
+            <div className="hero-foot">
+              <div className="server-logo">PVP<br />CLUB</div>
+              <div>
+                <div className="server-label">SERVER IP</div>
+                <button className="server-ip ip-btn" onClick={copyIp}>
+                  mcpvp.club {copied ? "✓" : "⧉"}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <h2 className="gm-title">Gamemodes</h2>
+          <div className="gm-grid">
+            {MODES.filter((m) => m.id !== "overall").map((m) => (
+              <button
+                key={m.id}
+                className="gm-card"
+                onClick={() => {
+                  switchSection("rankings");
+                  setMode(m.id);
+                }}
+              >
+                <span className="gm-icon">
+                  <ModeIcon id={m.id} size={44} />
+                </span>
+                <span className="gm-name">{m.label}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {section !== "home" && (
       <div className="toolbar">
         {section === "rankings" && (
           <div className="seg" role="group" aria-label="Tier type">
@@ -911,9 +1038,10 @@ export default function Page() {
           <div className="discord">💬</div>
         </div>
       </div>
+      )}
 
       {/* ---------- TABS ---------- */}
-      {section !== "global" && (
+      {section !== "global" && section !== "home" && (
         <div className="tabs">
           {modes.map((m) => (
             <button
@@ -934,6 +1062,7 @@ export default function Page() {
       )}
 
       {/* ---------- PANEL ---------- */}
+      {section !== "home" && (
       <section className={`panel ${section === "global" ? "round" : ""}`}>
 
         {section === "global" ? (
@@ -1065,8 +1194,9 @@ export default function Page() {
           </div>
         )}
       </section>
+      )}
 
-      {mode === "overall" && (
+      {section !== "home" && mode === "overall" && (
         <nav className="pager" aria-label="Pages">
           <button className="pg" disabled={safePage === 1} onClick={() => goPage(safePage - 1)}>
             ‹
@@ -1187,7 +1317,7 @@ const css = `
   .links { display: flex; gap: 28px; font-size: 17px; font-weight: 500; }
   .links a { cursor: pointer; color: #e8ecf5; }
   .links a:hover { color: #fff; }
-  .links .muted { color: #3a4560; }
+  .links a.active { color: #fff; font-weight: 700; }
   .menu { position: relative; }
   .menu-btn { user-select: none; }
   .menu-pop {
@@ -1507,8 +1637,93 @@ const css = `
   .gnext { font-size: 14px; font-weight: 600; color: #7f8aa8; }
   .gavg { font-size: 13px; color: #55607d; }
 
+  /* home page */
+  .hero {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: linear-gradient(135deg, #171d2c 0%, #0e1322 60%);
+    border: 1px solid #1a2136; border-radius: 22px; overflow: hidden; margin-bottom: 44px;
+  }
+  .hero-left { padding: 56px 44px 48px; border-right: 1px solid #1a2136; }
+  .hero-logo {
+    font-family: "Silkscreen", "Arial Black", sans-serif; font-size: 64px; font-weight: 700;
+    letter-spacing: 2px; line-height: 1; margin-bottom: 34px;
+    background: linear-gradient(90deg, #6ea43a 0%, #c9a227 35%, #f5c242 60%, #e8851f 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(3px 3px 0 #3a2208);
+  }
+  .hero-left h1 { font-size: 40px; font-weight: 700; letter-spacing: -.5px; margin-bottom: 18px; }
+  .hero-left p { font-size: 19px; line-height: 1.6; color: #8d97b3; max-width: 560px; margin-bottom: 34px; }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-primary, .btn-secondary {
+    border: none; border-radius: 12px; padding: 16px 22px; font-size: 17px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: #eef1f8; color: #0b0f1a; }
+  .btn-primary:hover { background: #fff; }
+  .btn-secondary { background: #161d33; color: #e8ecf5; }
+  .btn-secondary:hover { background: #1d2740; }
+
+  .hero-right {
+    padding: 34px 40px 30px; display: flex; flex-direction: column; gap: 14px;
+    background: linear-gradient(160deg, transparent 55%, rgba(40,70,140,.18) 100%);
+  }
+  .hr-head { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; color: #aab3cc; margin-bottom: 2px; }
+  .hr-head a { color: #8d97b3; font-weight: 600; cursor: pointer; }
+  .hr-head a:hover { color: #fff; }
+  .hp {
+    background: #0f1526; border: 1px solid #161d33; border-radius: 16px; overflow: hidden;
+    padding-bottom: 14px; cursor: pointer;
+  }
+  .hp:hover { border-color: #26324d; }
+  .hp-top { display: flex; align-items: center; gap: 14px; padding-right: 18px; }
+  .hp-banner {
+    position: relative; flex: 0 0 auto; width: 170px; height: 70px; overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%);
+  }
+  .hp-num {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 34px; font-weight: 800; font-style: italic; color: #fff;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.5));
+  }
+  .hp-skin { position: absolute; right: 22px; top: 2px; height: 78px; width: auto; }
+  .hp-who { flex: 1; min-width: 0; }
+  .hp-who h3 { font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .hp-who p { margin-top: 4px; font-size: 16px; color: #c3cbe0; }
+  .hp-title { font-weight: 500; }
+  .hp-region { width: 52px; height: 40px; font-size: 20px; }
+  .hp-tiers { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 0 18px; }
+  .mini { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 40px; }
+  .mini-icon {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: #0a0e1a; border: 2px solid transparent;
+  }
+  .mini-icon.retired { background: #090d19; border-color: #1a2238; }
+  .mini-pill {
+    min-width: 36px; text-align: center; border-radius: 999px; padding: 1px 6px;
+    font-size: 12px; font-weight: 700; background: rgba(255,255,255,.06);
+  }
+  .hero-foot {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 16px;
+    padding: 18px 30px; border-top: 1px solid #1a2136; background: rgba(10,14,26,.5);
+  }
+  .ip-btn { border: none; color: #e8ecf5; cursor: pointer; font-family: inherit; }
+  .ip-btn:hover { background: #1d2740; }
+
+  .gm-title { font-size: 30px; font-weight: 700; margin-bottom: 18px; }
+  .gm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .gm-card {
+    display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px;
+    background: #0f1526; border: 1px solid #161d33; border-radius: 16px; color: #e8ecf5;
+    font-size: 18px; font-weight: 700; cursor: pointer;
+  }
+  .gm-card:hover { background: #151d34; border-color: #26324d; }
+  .gm-icon { height: 48px; display: grid; place-items: center; }
+
   /* responsive */
   @media (max-width: 1100px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-left { border-right: none; border-bottom: 1px solid #1a2136; padding: 36px 24px; }
+    .hero-right { padding: 24px 18px; }
+    .hero-logo { font-size: 44px; }
     .head { display: none; }
     .row { grid-template-columns: 1fr; gap: 14px; min-width: 0; }
     .rank { width: 100%; clip-path: none; margin: -14px -18px 0; width: calc(100% + 36px); height: 72px; min-height: 72px; }
