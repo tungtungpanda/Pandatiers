@@ -325,6 +325,18 @@ function Chevron({ double, color = "#7f8aa8" }: { double: boolean; color?: strin
   );
 }
 
+// small diamond-with-chevrons rank icon used next to the title on the home page
+function RankGem({ color }: { color: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2l9 10-9 10-9-10z" />
+      <path d="M8.5 11l3.5-3 3.5 3" />
+      <path d="M8.5 15.5l3.5-3 3.5 3" />
+    </svg>
+  );
+}
+
 const REGION_NAME: Record<string, string> = {
   NA: "North America", EU: "Europe", AS: "Asia", SA: "South America", AU: "Australia",
   AF: "Africa", ME: "Middle East",
@@ -952,7 +964,7 @@ export default function Page() {
                       <div className="hp-who">
                         <h3>{p.name}</h3>
                         <p>
-                          <span style={{ color: t.color }}>◆</span>{" "}
+                          <RankGem color={t.color} />
                           <span className="hp-title">{t.name}</span>{" "}
                           <span className="pts">({pts} points)</span>
                         </p>
@@ -971,9 +983,18 @@ export default function Page() {
               <div>
                 <div className="server-label">SERVER IP</div>
                 <button className="server-ip ip-btn" onClick={copyIp}>
-                  mcpvp.club {copied ? "✓" : "⧉"}
+                  mcpvp.club <span>{copied ? "✓" : "⧉"}</span>
                 </button>
               </div>
+              <div className="foot-stat">
+                <b><span className="dot" />Ranked</b>
+                <span>{ranking.length} players</span>
+              </div>
+              <div className="foot-stat">
+                <b>Gamemodes</b>
+                <span>{MODES.length - 1} main · {MCC_GAMES.length} minigames</span>
+              </div>
+              <a className="foot-link" onClick={() => switchSection("minigames")}>Minigames →</a>
             </div>
           </section>
 
@@ -1042,7 +1063,7 @@ export default function Page() {
 
       {/* ---------- TABS ---------- */}
       {section !== "global" && section !== "home" && (
-        <div className="tabs">
+        <div className="tabs" key={section}>
           {modes.map((m) => (
             <button
               key={m.id}
@@ -1066,7 +1087,7 @@ export default function Page() {
       <section className={`panel ${section === "global" ? "round" : ""}`}>
 
         {section === "global" ? (
-        <div className="scroll">
+        <div className="scroll" key={`global-${safePage}`}>
           <div className="head ghead">
             <span className="c-rank">#</span>
             <span className="c-player">PLAYER</span>
@@ -1105,7 +1126,7 @@ export default function Page() {
           </div>
         </div>
         ) : mode === "overall" ? (
-        <div className="scroll">
+        <div className="scroll" key={`overall-${section}-${tierFilter}-${safePage}`}>
         <div className="head">
           <span className="c-rank">#</span>
           <span className="c-player">PLAYER</span>
@@ -1156,7 +1177,7 @@ export default function Page() {
         </div>
         </div>
         ) : (
-          <div className="columns">
+          <div className="columns" key={`cols-${section}-${mode}-${showRetired}`}>
             {columns.map((col) => (
               <div className="col" key={col.n}>
                 <div className={`col-head t${col.n}`}>
@@ -1547,10 +1568,10 @@ const css = `
   }
   .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pregion {
-    display: none; position: absolute; left: -4px; top: 0; bottom: 0; width: 9.6cqw;
+    display: grid; opacity: 0; transition: opacity .18s ease; position: absolute; left: -4px; top: 0; bottom: 0; width: 9.6cqw;
     place-items: center; font-size: max(11px, 3.8cqw); font-weight: 800;
   }
-  .prow:hover .pregion { display: grid; }
+  .prow:hover .pregion { opacity: 1; }
   .prow:hover .phead { margin-left: 8.4cqw; }
 
   .row, .prow { cursor: pointer; }
@@ -1651,11 +1672,11 @@ const css = `
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
     filter: drop-shadow(3px 3px 0 #3a2208);
   }
-  .hero-left h1 { font-size: 40px; font-weight: 700; letter-spacing: -.5px; margin-bottom: 18px; }
-  .hero-left p { font-size: 19px; line-height: 1.6; color: #8d97b3; max-width: 560px; margin-bottom: 34px; }
+  .hero-left h1 { font-size: 36px; font-weight: 700; letter-spacing: -.8px; margin-bottom: 16px; }
+  .hero-left p { font-size: 18px; line-height: 1.65; color: #8d97b3; max-width: 560px; margin-bottom: 30px; }
   .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
   .btn-primary, .btn-secondary {
-    border: none; border-radius: 12px; padding: 16px 22px; font-size: 17px; font-weight: 700; cursor: pointer;
+    border: none; border-radius: 10px; padding: 15px 20px; font-size: 16px; font-weight: 600; cursor: pointer;
   }
   .btn-primary { background: #eef1f8; color: #0b0f1a; }
   .btn-primary:hover { background: #fff; }
@@ -1670,8 +1691,8 @@ const css = `
   .hr-head a { color: #8d97b3; font-weight: 600; cursor: pointer; }
   .hr-head a:hover { color: #fff; }
   .hp {
-    background: #0f1526; border: 1px solid #161d33; border-radius: 16px; overflow: hidden;
-    padding-bottom: 14px; cursor: pointer;
+    background: rgba(255,255,255,.025); border: 1px solid #1a2236; border-radius: 14px; overflow: hidden;
+    padding-bottom: 12px; cursor: pointer;
   }
   .hp:hover { border-color: #26324d; }
   .hp-top { display: flex; align-items: center; gap: 14px; padding-right: 18px; }
@@ -1687,9 +1708,9 @@ const css = `
   .hp-skin { position: absolute; right: 22px; top: 2px; height: 78px; width: auto; }
   .hp-who { flex: 1; min-width: 0; }
   .hp-who h3 { font-size: 26px; font-weight: 600; line-height: 1.1; }
-  .hp-who p { margin-top: 4px; font-size: 16px; color: #c3cbe0; }
+  .hp-who p { margin-top: 4px; font-size: 16px; color: #c3cbe0; display: flex; align-items: center; gap: 6px; }
   .hp-title { font-weight: 500; }
-  .hp-region { width: 52px; height: 40px; font-size: 20px; }
+  .hp-region { width: 46px; height: 38px; font-size: 18px; border-radius: 9px; }
   .hp-tiers { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 0 18px; }
   .mini { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 40px; }
   .mini-icon {
@@ -1705,6 +1726,16 @@ const css = `
     grid-column: 1 / -1; display: flex; align-items: center; gap: 16px;
     padding: 18px 30px; border-top: 1px solid #1a2136; background: rgba(10,14,26,.5);
   }
+  .hero-foot .server-ip {
+    display: inline-flex; align-items: center; gap: 14px; margin-top: 2px;
+    padding: 10px 16px; border-radius: 10px; font-size: 20px; font-weight: 700;
+  }
+  .hero-foot .server-ip span { font-size: 16px; color: #8d97b3; }
+  .foot-stat { display: flex; flex-direction: column; gap: 2px; margin-left: 22px; font-size: 14px; color: #8d97b3; }
+  .foot-stat b { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: #e8ecf5; }
+  .foot-stat .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+  .foot-link { margin-left: auto; font-size: 15px; font-weight: 600; color: #8d97b3; cursor: pointer; }
+  .foot-link:hover { color: #fff; }
   .ip-btn { border: none; color: #e8ecf5; cursor: pointer; font-family: inherit; }
   .ip-btn:hover { background: #1d2740; }
 
@@ -1717,6 +1748,112 @@ const css = `
   }
   .gm-card:hover { background: #151d34; border-color: #26324d; }
   .gm-icon { height: 48px; display: grid; place-items: center; }
+
+  /* ---------- animations & transitions ---------- */
+  html { scroll-behavior: smooth; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes popIn {
+    from { opacity: 0; transform: translate(-50%, -6px) scale(.98); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(14px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes barIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* smooth hover / press feedback everywhere */
+  .links a, .menu-item, .tab, .tab-icon, .seg-btn, .info-btn, .retired-btn, .retired-dot, .pg,
+  .close, .namemc, .btn-primary, .btn-secondary, .ip-btn, .search, .foot-link, .hr-head a,
+  .row, .prow, .hp, .gm-card, .tier-icon, .mini-icon {
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease,
+      box-shadow .2s ease, transform .2s ease, opacity .2s ease;
+  }
+  .phead { transition: margin-left .18s ease; }
+  .row:hover { background: #121a30; border-color: #1f2a45; }
+  .tier:hover .tier-icon { transform: scale(1.1); }
+  .btn-primary:hover, .btn-secondary:hover { transform: translateY(-1px); }
+  .btn-primary:active, .btn-secondary:active, .pg:active:not(:disabled), .seg-btn:active { transform: scale(.97); }
+  .search:focus-within { background: #1a2238; box-shadow: 0 0 0 1px #2a3556; }
+  .hp:hover { transform: translateY(-2px); }
+  .gm-card:hover { transform: translateY(-3px); }
+
+  /* page / list entrances (backwards fill so hover transforms still work afterwards) */
+  .tabs { animation: fadeIn .3s ease; }
+  .list .row { animation: fadeUp .35s ease backwards; }
+  .list .row:nth-child(2) { animation-delay: 35ms; }
+  .list .row:nth-child(3) { animation-delay: 70ms; }
+  .list .row:nth-child(4) { animation-delay: 105ms; }
+  .list .row:nth-child(5) { animation-delay: 140ms; }
+  .list .row:nth-child(6) { animation-delay: 175ms; }
+  .list .row:nth-child(7) { animation-delay: 210ms; }
+  .list .row:nth-child(8) { animation-delay: 245ms; }
+  .list .row:nth-child(9) { animation-delay: 280ms; }
+  .list .row:nth-child(10) { animation-delay: 315ms; }
+  .list .row:nth-child(11) { animation-delay: 350ms; }
+  .list .row:nth-child(12) { animation-delay: 385ms; }
+  .col-head { animation: fadeUp .35s ease backwards; }
+  .col .prow { animation: fadeIn .3s ease backwards; }
+  .col .prow:nth-child(2) { animation-delay: 30ms; }
+  .col .prow:nth-child(3) { animation-delay: 60ms; }
+  .col .prow:nth-child(4) { animation-delay: 90ms; }
+  .col .prow:nth-child(5) { animation-delay: 120ms; }
+  .col .prow:nth-child(6) { animation-delay: 150ms; }
+  .col .prow:nth-child(7) { animation-delay: 180ms; }
+  .col .prow:nth-child(8) { animation-delay: 210ms; }
+  .col .prow:nth-child(9) { animation-delay: 240ms; }
+  .col .prow:nth-child(10) { animation-delay: 270ms; }
+  .col .prow:nth-child(11) { animation-delay: 300ms; }
+  .col .prow:nth-child(12) { animation-delay: 330ms; }
+  .col .prow:nth-child(13) { animation-delay: 360ms; }
+  .gfill { transform-origin: left; animation: barIn .7s cubic-bezier(.2,.8,.2,1) backwards; transition: width .5s ease; }
+
+  /* home page entrances */
+  .hero { animation: fadeUp .5s ease backwards; }
+  .hero-left > * { animation: fadeUp .5s ease backwards; }
+  .hero-left > *:nth-child(2) { animation-delay: .06s; }
+  .hero-left > *:nth-child(3) { animation-delay: .12s; }
+  .hero-left > *:nth-child(4) { animation-delay: .18s; }
+  .hero-right > * { animation: fadeUp .5s ease backwards; }
+  .hero-right > *:nth-child(1) { animation-delay: .1s; }
+  .hero-right > *:nth-child(2) { animation-delay: .18s; }
+  .hero-right > *:nth-child(3) { animation-delay: .26s; }
+  .hero-right > *:nth-child(4) { animation-delay: .34s; }
+  .hero-foot { animation: fadeIn .6s .3s ease backwards; }
+  .gm-title { animation: fadeUp .5s .2s ease backwards; }
+  .gm-card { animation: fadeUp .4s ease backwards; }
+  .gm-card:nth-child(1) { animation-delay: 250ms; }
+  .gm-card:nth-child(2) { animation-delay: 280ms; }
+  .gm-card:nth-child(3) { animation-delay: 310ms; }
+  .gm-card:nth-child(4) { animation-delay: 340ms; }
+  .gm-card:nth-child(5) { animation-delay: 370ms; }
+  .gm-card:nth-child(6) { animation-delay: 400ms; }
+  .gm-card:nth-child(7) { animation-delay: 430ms; }
+  .gm-card:nth-child(8) { animation-delay: 460ms; }
+  .gm-card:nth-child(9) { animation-delay: 490ms; }
+  .gm-card:nth-child(10) { animation-delay: 520ms; }
+  .gm-card:nth-child(11) { animation-delay: 550ms; }
+  .gm-card:nth-child(12) { animation-delay: 580ms; }
+  .gm-card:nth-child(13) { animation-delay: 610ms; }
+  .gm-card:nth-child(14) { animation-delay: 640ms; }
+  .gm-card:nth-child(15) { animation-delay: 670ms; }
+  .gm-card:nth-child(16) { animation-delay: 700ms; }
+  .gm-card:nth-child(17) { animation-delay: 730ms; }
+  .gm-card:nth-child(18) { animation-delay: 760ms; }
+  .gm-card:nth-child(19) { animation-delay: 790ms; }
+  .gm-card:nth-child(20) { animation-delay: 820ms; }
+  .gm-card:nth-child(21) { animation-delay: 850ms; }
+
+  /* popups */
+  .menu-pop { animation: popIn .16s ease-out; transform-origin: top center; }
+  .overlay { animation: fadeIn .2s ease; }
+  .modal { animation: modalIn .28s cubic-bezier(.2,.8,.2,1); }
+  .tip { animation: fadeIn .12s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
 
   /* responsive */
   @media (max-width: 1100px) {
