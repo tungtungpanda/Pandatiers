@@ -673,6 +673,12 @@ export default function Page() {
     if (match) {
       setSelectedName(match.name);
       setSearchMsg("");
+    } else if (/^[A-Za-z0-9_]{1,16}$/.test(query.trim())) {
+      // not in the list: open their profile as an unranked player (no tiers)
+      const name = query.trim();
+      setGuest({ name, region: "", tiers: [] });
+      setSelectedName(name);
+      setSearchMsg("");
     } else {
       setSearchMsg("Player not found");
     }
@@ -695,7 +701,11 @@ export default function Page() {
 
   // the open profile is stored by name so it updates live when the data changes
   const [selectedName, setSelectedName] = useState<string | null>(null);
-  const selected = selectedName ? players.find((p) => p.name === selectedName) ?? null : null;
+  const [guest, setGuest] = useState<Player | null>(null); // searched player that has no tiers
+  const selected = selectedName
+    ? players.find((p) => p.name === selectedName) ??
+      (guest && guest.name === selectedName ? guest : null)
+    : null;
 
   // close the Rankings dropdown when clicking anywhere else
   useEffect(() => {
@@ -1269,7 +1279,7 @@ export default function Page() {
               <div className="title-pill" style={{ color: ttl.color, background: `${ttl.color}2e` }}>
                 <span>◆</span> {ttl.name}
               </div>
-              <div className="region-name">{REGION_NAME[selected.region] ?? selected.region}</div>
+              <div className="region-name">{REGION_NAME[selected.region] ?? (selected.region || "Unknown region")}</div>
 
               <a
                 className="namemc"
