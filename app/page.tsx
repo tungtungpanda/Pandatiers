@@ -37,6 +37,16 @@ const MODES: { id: ModeId; label: string; icon: string; color: string }[] = [
   { id: "diasmp", label: "DiaSMP", icon: "🔷", color: "#4de3ff" },
 ];
 
+// Main / Sub tier split for the Rankings page
+const MAIN_MODES = ["uhc", "axe", "sword", "nethpot", "pot", "vanilla", "smp", "mace"];
+const SUB_MODES = ["spear", "ogv", "speed", "shieldlessuhc", "cart", "diasmp"];
+type TierFilter = "both" | "main" | "sub";
+const TIER_FILTERS: [TierFilter, string][] = [
+  ["both", "Both"],
+  ["main", "Main Tiers"],
+  ["sub", "Sub Tiers"],
+];
+
 const MODE_ICON: Record<string, { icon: string; color: string }> = Object.fromEntries(
   MODES.map((m) => [m.id, { icon: m.icon, color: m.color }])
 );
@@ -507,7 +517,16 @@ export default function Page() {
       })),
     [mcc.players]
   );
-  const players = section === "minigames" ? mccPlayers : rank.players;
+  const [tierFilter, setTierFilter] = useState<TierFilter>("both");
+  const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
+  const rankFiltered = useMemo(() => {
+    if (tf === "both") return rank.players;
+    const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
+    return rank.players
+      .map((p) => ({ ...p, tiers: p.tiers.filter(([m]) => allowed.includes(m)) }))
+      .filter((p) => p.tiers.length > 0);
+  }, [rank.players, tf]);
+  const players = section === "minigames" ? mccPlayers : rankFiltered;
   const status =
     section === "minigames"
       ? mcc.status
@@ -533,7 +552,14 @@ export default function Page() {
       ...ids.map((id) => ({ id, label: labelFor(id), icon: emojiFor(id), color: "#aab3cc" })),
     ];
   }, [mccPlayers]);
-  const modes = section === "minigames" ? mccModes : MODES;
+  const modes =
+    section === "minigames"
+      ? mccModes
+      : tf === "both"
+      ? MODES
+      : MODES.filter(
+          (m) => m.id === "overall" || (tf === "main" ? MAIN_MODES : SUB_MODES).includes(m.id)
+        );
 
   // Global list: merge PVP + minigames by player name.
   // PVP: total points / 14 -> tier. Minigames: total points / 7 -> tier. Global points = PVP tier points + minigames tier points.
@@ -847,6 +873,25 @@ export default function Page() {
       </header>
 
       <div className="toolbar">
+        {section === "rankings" && (
+          <div className="seg" role="group" aria-label="Tier type">
+            {TIER_FILTERS.map(([id, label]) => (
+              <button
+                key={id}
+                className={`seg-btn ${tierFilter === id ? "active" : ""}`}
+                aria-pressed={tierFilter === id}
+                onClick={() => {
+                  setTierFilter(id);
+                  setPage(1);
+                  const allowed = id === "main" ? MAIN_MODES : id === "sub" ? SUB_MODES : null;
+                  if (mode !== "overall" && allowed && !allowed.includes(mode)) setMode("overall");
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {mode !== "overall" && (
           <button
             className={`retired-btn ${showRetired ? "on" : ""}`}
@@ -1202,6 +1247,13 @@ const css = `
     background: #161d33; color: #e8ecf5; border: none; border-radius: 10px;
     padding: 12px 18px; font-size: 16px; font-weight: 600; cursor: pointer;
   }
+  .seg { display: inline-flex; gap: 4px; padding: 4px; background: #161d33; border-radius: 12px; }
+  .seg-btn {
+    background: none; border: none; color: #8d97b3; padding: 9px 16px; border-radius: 9px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active { background: #26324d; color: #fff; }
   .retired-btn {
     display: inline-flex; align-items: center; gap: 10px;
     background: #161d33; color: #aab3cc; border: 1px solid transparent; border-radius: 10px;
