@@ -535,9 +535,10 @@ export default function Page() {
   const rankFiltered = useMemo(() => {
     if (tf === "both") return rank.players;
     const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
-    return rank.players
-      .map((p) => ({ ...p, tiers: p.tiers.filter(([m]) => allowed.includes(m)) }))
-      .filter((p) => p.tiers.length > 0);
+    return rank.players.map((p) => ({
+      ...p,
+      tiers: p.tiers.filter(([m]) => allowed.includes(m)),
+    }));
   }, [rank.players, tf]);
   const players = section === "minigames" ? mccPlayers : rankFiltered;
   const status =
@@ -638,7 +639,7 @@ export default function Page() {
     }
   }
   const [showRetired, setShowRetired] = useState(false); // kit tierlists: show retired players?
-  const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number } | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number; sub?: string } | null>(null);
 
   function showTip(e: MouseEvent<HTMLDivElement>, tier: Tier, opts?: TierOpts) {
     const r = e.currentTarget.getBoundingClientRect();
@@ -653,6 +654,12 @@ export default function Page() {
       title: tipTitle,
       points: entryPoints(tier, opts),
     });
+  }
+
+  // tooltip for the position badge in the profile
+  function showRankTip(e: MouseEvent<HTMLDivElement>, tipTitle: string, sub: string) {
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ x: r.left + r.width / 2, y: r.top, title: tipTitle, points: 0, sub });
   }
 
   // pressing Enter in the search bar opens the matching player's profile
@@ -1137,14 +1144,17 @@ export default function Page() {
         <div className="list">
           {pageRows.map((p) => {
             const rank = rankOf.get(p.name) ?? 0;
-            const banner = BANNERS[rank - 1] ?? { bg: "#1a2236", text: "#fff" };
-            const t = title(totalPoints(p));
+            const unranked = p.tiers.length === 0;
+            const banner = unranked
+              ? { bg: "#1a2236", text: "#fff" }
+              : BANNERS[rank - 1] ?? { bg: "#1a2236", text: "#fff" };
+            const t = unranked ? { name: "Unranked", color: "#55607d" } : title(totalPoints(p));
             const slots = buildSlots(p);
 
             return (
               <article className="row" key={p.name} onClick={() => setSelectedName(p.name)}>
                 <div className="rank" style={{ background: banner.bg }}>
-                  <span className="rank-num">{rank}.</span>
+                  <span className="rank-num">{unranked ? "–" : `${rank}.`}</span>
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
@@ -1243,7 +1253,8 @@ export default function Page() {
 
       {selected && (() => {
         const pts = totalPoints(selected);
-        const ttl = title(pts);
+        const unranked = selected.tiers.length === 0;
+        const ttl = unranked ? { name: "Unranked", color: "#55607d" } : title(pts);
         const pos = rankOf.get(selected.name) ?? 0;
         return (
           <div className="overlay" onClick={() => setSelectedName(null)}>
@@ -1271,7 +1282,19 @@ export default function Page() {
 
               <div className="m-label">POSITION</div>
               <div className="pos-box">
-                <div className="pos-rank">{pos}.</div>
+                <div
+                  className="pos-rank"
+                  onMouseEnter={(e) =>
+                    showRankTip(
+                      e,
+                      unranked ? "Unranked" : `#${pos}`,
+                      unranked ? "No tiers yet" : "Overall placement"
+                    )
+                  }
+                  onMouseLeave={() => setTip(null)}
+                >
+                  {unranked ? "–" : `${pos}.`}
+                </div>
                 <div className="pos-text">
                   <span>🏆</span> <b>OVERALL</b> <em>({pts} points)</em>
                 </div>
@@ -1289,7 +1312,7 @@ export default function Page() {
       {tip && (
         <div className="tip" style={{ left: tip.x, top: tip.y }}>
           <strong>{tip.title}</strong>
-          <span>{tip.points} points</span>
+          <span>{tip.sub ?? `${tip.points} points`}</span>
         </div>
       )}
     </main>
@@ -1620,8 +1643,9 @@ const css = `
     width: 120px; height: 100%; display: grid; place-items: center; flex: 0 0 auto;
     background: #1a2438; clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%);
     font-size: 40px; font-weight: 800; font-style: italic; color: #fff;
-    padding-right: 14px;
+    padding-right: 14px; cursor: help; transition: background-color .2s ease;
   }
+  .pos-rank:hover { background: #26324d; }
   .pos-text { flex: 1; text-align: left; padding-left: 10px; font-size: 26px; display: flex; align-items: center; gap: 10px; }
   .pos-text b { font-weight: 800; letter-spacing: .3px; }
   .pos-text em { font-style: normal; color: #7f8aa8; font-size: 22px; }
