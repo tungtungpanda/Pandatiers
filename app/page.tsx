@@ -154,7 +154,7 @@ function ModeIcon({ id, size }: { id: string; size: number }) {
   );
 }
 
-type Tier = string; // "HT1", "LT3", ...
+type Tier = string; // "HT1", "MT1", "LT3", ...
 
 type TierOpts = { peak?: Tier; retired?: boolean };
 type TierEntry = [ModeId, Tier, TierOpts?];
@@ -166,6 +166,7 @@ type Player = {
   // [mode, tier, options?]
   //   ["vanilla", "HT4", { peak: "LT3" }]   -> shows HT4, tooltip "Peak LT3" (peak points count)
   //   ["smp", "HT1", { retired: true }]     -> dark retired style, tooltip "Retired HT1" (only LT2..HT1)
+  //   ["sword", "RMT1"]                     -> same as ["sword", "MT1", { retired: true }]
   tiers: TierEntry[];
 };
 
@@ -193,7 +194,7 @@ function usePlayers(url: string, enabled: boolean) {
           const data = JSON.parse(text);
           if (!Array.isArray(data)) throw new Error("bad data");
           last.current = text;
-          setPlayers(data as Player[]);
+          setPlayers((data as Player[]).map(normalizeTiers));
         }
         setStatus("ok");
       } catch {
@@ -220,7 +221,7 @@ function usePlayers(url: string, enabled: boolean) {
 ---------------------------------------------------------------- */
 
 const TIER_ORDER = [
-  "HT1", "LT1",
+  "HT1", "MT1", "LT1",
   "HT2", "MT2", "LT2",
   "HT3", "MT3", "LT3",
   "HT4", "MT4", "LT4",
@@ -233,11 +234,25 @@ const POINTS: Record<string, number> = {
   LT4: 3, MT4: 3.5, HT4: 4,
   LT3: 6, MT3: 8, HT3: 10,
   LT2: 20, MT2: 25, HT2: 30,
-  LT1: 45, HT1: 60,
+  LT1: 45, MT1: 52, HT1: 60,
 };
 
 // set to false if retired tiers should NOT count toward a player's points
 const COUNT_RETIRED_POINTS = true;
+
+// the API sends retired tiers as "R" + tier (e.g. "RMT1") -> [mode, "MT1", { retired: true }]
+function normalizeTiers(p: Player): Player {
+  return {
+    ...p,
+    tiers: (p.tiers ?? []).map(([m, t, o]) => {
+      const up = String(t).toUpperCase();
+      if (up.startsWith("R") && TIER_ORDER.includes(up.slice(1))) {
+        return [m, up.slice(1), { ...o, retired: true }] as TierEntry;
+      }
+      return [m, up, o] as TierEntry;
+    }),
+  };
+}
 
 // false: highest tier first (left). true: highest tier on the right.
 // Retired tiers always come after the active ones (the right-most of a player's tiers).
@@ -384,6 +399,7 @@ function tierRank(t?: Tier): number {
 function tierColor(t: Tier): string {
   switch (t) {
     case "HT1":
+    case "MT1":
     case "LT1":
       return "#f5b942";
     case "HT2":
@@ -405,7 +421,7 @@ function tierColor(t: Tier): string {
 
 // pill text color per tier (HT brighter than LT), tiers 3+ use the tier color
 const TIER_TEXT: Record<string, string> = {
-  HT1: "#f2c14e", LT1: "#e0b552",
+  HT1: "#f2c14e", MT1: "#e9bb50", LT1: "#e0b552",
   HT2: "#e6ebf7", MT2: "#c9d0e2", LT2: "#a2abbe",
   HT5: "#8f82a8", MT5: "#7a6f91", LT5: "#655b79",
 };
@@ -415,7 +431,7 @@ const TIER_BG: Record<string, string> = {
 };
 // how strong the pill fill is (hex alpha), HT stronger than LT
 const FILL_ALPHA: Record<string, string> = {
-  HT1: "73", LT1: "59",
+  HT1: "73", MT1: "66", LT1: "59",
   HT2: "80", MT2: "6a", LT2: "59",
 };
 
