@@ -594,7 +594,9 @@ export default function Page() {
   );
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
-  const isSub = section === "rankings" && tierFilter === "sub"; // SubTiers look
+  const isSub = section === "rankings" && tierFilter !== "both"; // the SubTiers look is used for Main Tiers and Sub Tiers
+  const tierTitle = (name: string) => (tierFilter === "sub" ? subTitle(name) : name); // "Combat X" stays on Main Tiers
+  const tierCols = tierFilter === "main" ? 4 : SUB_TIER_COLS; // capsules per line: 8 main kits = 4x2, 6 sub kits = 3x2
   const rankFiltered = useMemo(() => {
     if (tf === "both") return rank.players;
     const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
@@ -704,7 +706,7 @@ export default function Page() {
   const [linkCopied, setLinkCopied] = useState(false); // "copied" feedback on the SubTiers profile link button
   async function copyLink(name: string) {
     try {
-      const url = `${window.location.origin}${window.location.pathname}#player=${encodeURIComponent(name)}`;
+      const url = `${window.location.origin}${window.location.pathname}#player=${encodeURIComponent(name)}&filter=${tierFilter}`;
       await navigator.clipboard.writeText(url);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 1500);
@@ -814,10 +816,10 @@ export default function Page() {
 
   // a shared link (#player=Name) opens that player's SubTiers profile
   useEffect(() => {
-    const m = window.location.hash.match(/^#player=(.+)$/);
+    const m = window.location.hash.match(/^#player=([^&]+)(?:&filter=(main|sub))?/);
     if (!m) return;
     setSection("rankings");
-    setTierFilter("sub");
+    setTierFilter(m[2] === "main" ? "main" : "sub");
     setSelectedName(decodeURIComponent(m[1]));
   }, []);
 
@@ -1287,7 +1289,7 @@ export default function Page() {
         </div>
         ) : isSub && mode === "overall" ? (
         <div className="subwrap" key={`sub-${safePage}`}>
-          <div className="slist">
+          <div className="slist" style={{ minWidth: tierFilter === "main" ? 1560 : 1400 }}>
             {pageRows.map((p) => {
               const rk = rankOf.get(p.name) ?? 0;
               const unranked = p.tiers.length === 0;
@@ -1302,11 +1304,11 @@ export default function Page() {
                   </div>
                   <div className="swho">
                     <h3 style={col ? { color: col } : undefined} title={p.name}>{p.name}</h3>
-                    <p>{unranked ? "Unranked" : subTitle(title(pts).name)}</p>
+                    <p>{unranked ? "Unranked" : tierTitle(title(pts).name)}</p>
                   </div>
                   <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
                   <div className="sbox spts">{pts}</div>
-                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 176px)` }}>
+                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${tierCols}, 176px)` }}>
                     {buildSlots(p).map(renderSubSlot)}
                   </div>
                 </article>
@@ -1442,7 +1444,7 @@ export default function Page() {
         if (isSub) {
           return (
             <div className="overlay" onClick={() => setSelectedName(null)}>
-              <div className="smodal" onClick={(e) => e.stopPropagation()}>
+              <div className={`smodal ${tierFilter === "main" ? "wide" : ""}`} onClick={(e) => e.stopPropagation()}>
                 <div className="smodal-top">
                   <div className="smodal-avatar">
                     <SkinImg skin={skinOf(selected)} kind="bust" alt={selected.name} eager />
@@ -1464,14 +1466,14 @@ export default function Page() {
                 <div className="smodal-card">
                   <h2>{selected.name}</h2>
                   <div className="smodal-line" />
-                  <p className="smodal-title">{unranked ? "Unranked" : subTitle(ttl.name)}</p>
+                  <p className="smodal-title">{unranked ? "Unranked" : tierTitle(ttl.name)}</p>
                   <p className="smodal-rank">
                     <span>{unranked ? "Unranked" : `#${pos} Overall`}</span> <em>({pts} Points)</em>
                   </p>
                   <p className="smodal-region">
                     Region: {REGION_NAME[selected.region] ?? (selected.region || "Unknown")}
                   </p>
-                  <div className="smodal-tiers">{buildSlots(selected).map(renderSubSlot)}</div>
+                  <div className="smodal-tiers" style={{ gridTemplateColumns: `repeat(${tierCols}, 1fr)` }}>{buildSlots(selected).map(renderSubSlot)}</div>
                   <p className="smodal-hint">Tap or hover to see peak tiers</p>
                 </div>
               </div>
@@ -2080,10 +2082,11 @@ const css = `
   .smodal-region { font-size: 26px; color: #6f6f6f; margin-bottom: 14px; }
   .smodal-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .smodal-tiers .stier { width: 100%; }
+  .smodal.wide { width: min(900px, 100%); }
   .smodal-hint { margin-top: 16px; text-align: center; font-style: italic; font-size: 24px; color: #6b6b6b; }
   @media (max-width: 640px) {
     .smodal-card { margin: 135px 14px 0; padding: 18px 14px; }
-    .smodal-tiers { grid-template-columns: repeat(2, 1fr); }
+    .smodal-tiers { grid-template-columns: repeat(2, 1fr) !important; }
   }
 
   /* ---------- animations & transitions ---------- */
