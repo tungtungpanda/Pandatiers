@@ -701,11 +701,36 @@ export default function Page() {
       /* clipboard not available */
     }
   }
+  const [linkCopied, setLinkCopied] = useState(false); // "copied" feedback on the SubTiers profile link button
+  async function copyLink(name: string) {
+    try {
+      const url = `${window.location.origin}${window.location.pathname}#player=${encodeURIComponent(name)}`;
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1500);
+    } catch {
+      /* clipboard not available */
+    }
+  }
   const [showRetired, setShowRetired] = useState(false); // kit tierlists: show retired players?
-  const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number; sub?: string } | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number; sub?: string; style?: "sub" } | null>(null);
 
   function showTip(e: MouseEvent<HTMLDivElement>, tier: Tier, opts?: TierOpts) {
     const r = e.currentTarget.getBoundingClientRect();
+    if (isSub) {
+      // SubTiers tooltip: "Peak Tier: LT2" / "20 Points"
+      const pts = entryPoints(tier, opts);
+      const peakShown = isRetired(tier, opts) || !!opts?.peak;
+      setTip({
+        x: r.left + r.width / 2,
+        y: r.top,
+        title: peakShown ? `Peak Tier: ${opts?.peak ?? tier}` : `Tier: ${tier}`,
+        points: pts,
+        sub: `${pts} Points`,
+        style: "sub",
+      });
+      return;
+    }
     const tipTitle = isRetired(tier, opts)
       ? `Retired ${tier}`
       : opts?.peak
@@ -785,6 +810,15 @@ export default function Page() {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedName(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // a shared link (#player=Name) opens that player's SubTiers profile
+  useEffect(() => {
+    const m = window.location.hash.match(/^#player=(.+)$/);
+    if (!m) return;
+    setSection("rankings");
+    setTierFilter("sub");
+    setSelectedName(decodeURIComponent(m[1]));
   }, []);
 
   // overall position of every player (by points)
@@ -1405,6 +1439,45 @@ export default function Page() {
         const unranked = selected.tiers.length === 0;
         const ttl = unranked ? { name: "Unranked", color: "#55607d" } : title(pts);
         const pos = rankOf.get(selected.name) ?? 0;
+        if (isSub) {
+          return (
+            <div className="overlay" onClick={() => setSelectedName(null)}>
+              <div className="smodal" onClick={(e) => e.stopPropagation()}>
+                <div className="smodal-top">
+                  <div className="smodal-avatar">
+                    <SkinImg skin={skinOf(selected)} kind="bust" alt={selected.name} eager />
+                  </div>
+                  <div className="smodal-btns">
+                    <button className="smodal-btn" onClick={() => copyLink(selected.name)} aria-label="Copy link">
+                      {linkCopied ? (
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                      ) : (
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                      )}
+                    </button>
+                    <button className="smodal-btn" onClick={() => setSelectedName(null)} aria-label="Close">
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="smodal-card">
+                  <h2>{selected.name}</h2>
+                  <div className="smodal-line" />
+                  <p className="smodal-title">{unranked ? "Unranked" : subTitle(ttl.name)}</p>
+                  <p className="smodal-rank">
+                    <span>{unranked ? "Unranked" : `#${pos} Overall`}</span> <em>({pts} Points)</em>
+                  </p>
+                  <p className="smodal-region">
+                    Region: {REGION_NAME[selected.region] ?? (selected.region || "Unknown")}
+                  </p>
+                  <div className="smodal-tiers">{buildSlots(selected).map(renderSubSlot)}</div>
+                  <p className="smodal-hint">Tap or hover to see peak tiers</p>
+                </div>
+              </div>
+            </div>
+          );
+        }
         return (
           <div className="overlay" onClick={() => setSelectedName(null)}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -1459,7 +1532,7 @@ export default function Page() {
       })()}
 
       {tip && (
-        <div className="tip" style={{ left: tip.x, top: tip.y }}>
+        <div className={`tip ${tip.style === "sub" ? "subtip" : ""}`} style={{ left: tip.x, top: tip.y }}>
           <strong>{tip.title}</strong>
           <span>{tip.sub ?? `${tip.points} points`}</span>
         </div>
@@ -1970,6 +2043,48 @@ const css = `
     font-size: 26px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
   }
   .stier.empty { opacity: .45; }
+
+  /* SubTiers tooltip (peak tier) */
+  .tip.subtip {
+    background: #8b8b8b; border: none; border-radius: 12px; padding: 10px 22px; gap: 2px;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .tip.subtip strong, .tip.subtip span { font-size: 20px; font-weight: 700; color: #fff; }
+  .tip.subtip::after { background: #8b8b8b; border: none; }
+
+  /* SubTiers player profile */
+  .smodal {
+    position: relative; width: min(700px, 100%); max-height: 96vh; overflow-y: auto; text-align: left;
+    background: #2e2e2e; border-radius: 30px; padding-bottom: 30px;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    animation: modalIn .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .smodal-top { position: relative; height: 130px; background: #575757; border-radius: 30px 30px 0 0; }
+  .smodal-avatar {
+    position: absolute; left: 24px; top: 24px; width: 190px; height: 190px; border-radius: 50%;
+    background: #2c2c2c; overflow: hidden; z-index: 1;
+  }
+  .smodal-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .smodal-btns { position: absolute; right: 22px; top: 22px; display: flex; gap: 10px; z-index: 2; }
+  .smodal-btn {
+    width: 52px; height: 52px; border-radius: 50%; border: none; display: grid; place-items: center;
+    background: #6e6e6e; color: #d6d6d6; cursor: pointer; transition: background-color .2s ease, color .2s ease;
+  }
+  .smodal-btn:hover { background: #808080; color: #fff; }
+  .smodal-card { margin: 135px 34px 0; padding: 24px 24px 20px; background: #262626; border-radius: 24px; }
+  .smodal-card h2 { font-size: 32px; font-weight: 700; color: #fff; line-height: 1.1; }
+  .smodal-line { height: 2px; background: #3d3d3d; margin: 14px 0 22px; }
+  .smodal-title { font-size: 28px; color: #fff; margin-bottom: 18px; }
+  .smodal-rank { font-size: 28px; color: #f0a53a; margin-bottom: 6px; }
+  .smodal-rank em { font-style: normal; color: #bdbdbd; }
+  .smodal-region { font-size: 26px; color: #6f6f6f; margin-bottom: 14px; }
+  .smodal-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .smodal-tiers .stier { width: 100%; }
+  .smodal-hint { margin-top: 16px; text-align: center; font-style: italic; font-size: 24px; color: #6b6b6b; }
+  @media (max-width: 640px) {
+    .smodal-card { margin: 135px 14px 0; padding: 18px 14px; }
+    .smodal-tiers { grid-template-columns: repeat(2, 1fr); }
+  }
 
   /* ---------- animations & transitions ---------- */
   html { scroll-behavior: smooth; }
