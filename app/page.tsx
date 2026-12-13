@@ -923,7 +923,7 @@ export default function Page() {
         onMouseLeave={() => setTip(null)}
       >
         <span className="stier-icon">
-          <ModeIcon id={m} size={24} />
+          <ModeIcon id={m} size={32} />
         </span>
         <span
           className="stier-pill"
@@ -1272,7 +1272,7 @@ export default function Page() {
                   </div>
                   <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
                   <div className="sbox spts">{pts}</div>
-                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 140px)` }}>
+                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 190px)` }}>
                     {buildSlots(p).map(renderSubSlot)}
                   </div>
                 </article>
@@ -1928,10 +1928,10 @@ const css = `
     overflow-x: auto;
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   }
-  .slist { display: flex; flex-direction: column; min-width: 1300px; }
+  .slist { display: flex; flex-direction: column; min-width: 1400px; }
   .srow {
-    display: grid; grid-template-columns: 225px minmax(300px, 1fr) 120px 135px auto;
-    align-items: center; gap: 14px; min-height: 135px; padding-right: 16px;
+    display: grid; grid-template-columns: 225px minmax(300px, 1fr) 100px 110px auto;
+    align-items: center; gap: 14px; min-height: 155px; padding-right: 16px;
     background: #272727; border-top: 1px solid #1b1b1b; cursor: pointer;
     animation: fadeUp .35s ease backwards;
   }
@@ -1951,22 +1951,23 @@ const css = `
   .swho p { margin-top: 6px; font-size: 22px; font-weight: 500; color: #5a5a5a; }
   .srow.top .swho p { color: #fff; }
   .sbox {
-    display: grid; place-items: center; height: 105px; border-radius: 12px;
-    background: #323232; font-size: 44px; font-weight: 700; letter-spacing: -.5px;
+    display: grid; place-items: center; height: 90px; border-radius: 12px;
+    background: #323232; font-size: 36px; font-weight: 700; letter-spacing: -.5px;
   }
   .sbox.spts { color: #fff; }
   .stiers { display: grid; gap: 12px 8px; justify-content: center; }
   .stier {
-    display: flex; align-items: center; gap: 6px; width: 140px; height: 48px; padding: 5px;
+    display: flex; align-items: center; gap: 8px; width: 190px; height: 64px; padding: 6px;
     background: #303030; border-radius: 999px;
   }
   .stier-icon {
-    width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+    width: 52px; height: 52px; border-radius: 50%; flex: 0 0 auto;
     background: #1d1d1d; display: grid; place-items: center;
   }
   .stier-pill {
     flex: 1; height: 100%; display: grid; place-items: center; border-radius: 999px;
-    font-size: 19px; font-weight: 700; letter-spacing: -.2px; color: #6b6b6b;
+    font-family: "Arial Paneuropean", Arial, "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 26px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
   }
   .stier.empty { opacity: .45; }
 
