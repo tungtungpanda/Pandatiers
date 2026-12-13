@@ -459,11 +459,11 @@ const SUB_TIER_COLS = 3; // tier capsules per line: 6 sub modes = a 3x2 block
 const SUB_RANK_COLOR = ["#f6b12d", "#b9b9b9", "#e08a50"]; // #1 gold, #2 silver, #3 bronze
 // pill fill + text per tier; a retired tier is shown as "R" + tier in the fill color, no fill
 const SUB_PILL: Record<string, { bg: string; text: string }> = {
-  HT1: { bg: "#fbd13d", text: "#4a3500" }, MT1: { bg: "#e9c441", text: "#4a3500" }, LT1: { bg: "#d4b44a", text: "#4a3500" },
-  HT2: { bg: "#b4bac8", text: "#2b303c" }, MT2: { bg: "#a1a7b6", text: "#2b303c" }, LT2: { bg: "#8d92a0", text: "#2b303c" },
-  HT3: { bg: "#d9772a", text: "#4a2205" }, MT3: { bg: "#c9702b", text: "#4a2205" }, LT3: { bg: "#b9692c", text: "#4a2205" },
-  HT4: { bg: "#2d62e6", text: "#0b1a4a" }, MT4: { bg: "#4a86ee", text: "#0b1a4a" }, LT4: { bg: "#6aaaf0", text: "#123a70" },
-  HT5: { bg: "#4a4560", text: "#b9b3d1" }, MT5: { bg: "#403c55", text: "#a8a2c2" }, LT5: { bg: "#38354a", text: "#968fb0" },
+  HT1: { bg: "#fbd13d", text: "#000000" }, MT1: { bg: "#e9c441", text: "#000000" }, LT1: { bg: "#d4b44a", text: "#000000" },
+  HT2: { bg: "#b4bac8", text: "#000000" }, MT2: { bg: "#a1a7b6", text: "#000000" }, LT2: { bg: "#8d92a0", text: "#000000" },
+  HT3: { bg: "#d9772a", text: "#000000" }, MT3: { bg: "#c9702b", text: "#000000" }, LT3: { bg: "#b9692c", text: "#000000" },
+  HT4: { bg: "#3563e0", text: "#000000" }, MT4: { bg: "#4a86ee", text: "#000000" }, LT4: { bg: "#75a6ee", text: "#000000" },
+  HT5: { bg: "#3563e0", text: "#000000" }, MT5: { bg: "#4a86ee", text: "#000000" }, LT5: { bg: "#75a6ee", text: "#000000" }, // same colors as tier 4
 };
 // "Combat Master" -> "SubTiers Master"
 const subTitle = (name: string) => name.replace(/^Combat /, "SubTiers ");
@@ -957,7 +957,7 @@ export default function Page() {
         onMouseLeave={() => setTip(null)}
       >
         <span className="stier-icon">
-          <ModeIcon id={m} size={32} />
+          <ModeIcon id={m} size={46} />
         </span>
         <span
           className="stier-pill"
@@ -1306,7 +1306,7 @@ export default function Page() {
                   </div>
                   <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
                   <div className="sbox spts">{pts}</div>
-                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 190px)` }}>
+                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 176px)` }}>
                     {buildSlots(p).map(renderSubSlot)}
                   </div>
                 </article>
@@ -2004,7 +2004,7 @@ const css = `
   .slist { display: flex; flex-direction: column; min-width: 1400px; }
   .srow {
     display: grid; grid-template-columns: 225px minmax(300px, 1fr) 100px 110px auto;
-    align-items: center; gap: 14px; min-height: 155px; padding-right: 16px;
+    align-items: center; gap: 14px; min-height: 172px; padding-right: 16px;
     background: #272727; border-top: 1px solid #1b1b1b; cursor: pointer;
     animation: fadeUp .35s ease backwards;
   }
@@ -2030,17 +2030,18 @@ const css = `
   .sbox.spts { color: #fff; }
   .stiers { display: grid; gap: 12px 8px; justify-content: center; }
   .stier {
-    display: flex; align-items: center; gap: 8px; width: 190px; height: 64px; padding: 6px;
-    background: #303030; border-radius: 999px;
+    display: flex; align-items: center; width: 176px; height: 72px; padding: 0;
+    background: #303030; border-radius: 999px; overflow: hidden;
   }
   .stier-icon {
-    width: 52px; height: 52px; border-radius: 50%; flex: 0 0 auto;
-    background: #1d1d1d; display: grid; place-items: center;
+    position: relative; z-index: 0; width: 72px; height: 72px; margin-right: -12px; flex: 0 0 auto;
+    border-radius: 50%; background: #272727; display: grid; place-items: center;
   }
   .stier-pill {
-    flex: 1; height: 100%; display: grid; place-items: center; border-radius: 999px;
+    position: relative; z-index: 1; flex: 1; height: 100%; display: grid; place-items: center;
+    border-radius: 0 999px 999px 0;
     font-family: "Arial Paneuropean", Arial, "Helvetica Neue", Helvetica, sans-serif;
-    font-size: 26px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
+    font-size: 30px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
   }
   .stier.empty { opacity: .45; }
 
