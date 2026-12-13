@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Geist, Rubik } from "next/font/google";
+import { Geist } from "next/font/google";
 
 const geist = Geist({ subsets: ["latin"] });
-// font of the SubTiers list only (Rankings > Sub Tiers). Swap it here if you find a closer match.
-const subFont = Rubik({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 /* ---------------------------------------------------------------
    DATA — players now come live from /api/players (Base44)
@@ -457,7 +455,7 @@ function tierWeight(tier: Tier): number {
 }
 
 /* ---- SubTiers look (Rankings > Sub Tiers) ---- */
-const SUB_TIER_COLS = 6; // tier capsules per line (6 sub modes = 1 line; set 3 for two lines)
+const SUB_TIER_COLS = 3; // tier capsules per line: 6 sub modes = a 3x2 block
 const SUB_RANK_COLOR = ["#f6b12d", "#b9b9b9", "#e08a50"]; // #1 gold, #2 silver, #3 bronze
 // pill fill + text per tier; a retired tier is shown as "R" + tier in the fill color, no fill
 const SUB_PILL: Record<string, { bg: string; text: string }> = {
@@ -1254,7 +1252,7 @@ export default function Page() {
           </div>
         </div>
         ) : isSub && mode === "overall" ? (
-        <div className={`subwrap ${subFont.className}`} key={`sub-${safePage}`}>
+        <div className="subwrap" key={`sub-${safePage}`}>
           <div className="slist">
             {pageRows.map((p) => {
               const rk = rankOf.get(p.name) ?? 0;
@@ -1274,7 +1272,7 @@ export default function Page() {
                   </div>
                   <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
                   <div className="sbox spts">{pts}</div>
-                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 116px)` }}>
+                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 140px)` }}>
                     {buildSlots(p).map(renderSubSlot)}
                   </div>
                 </article>
@@ -1926,8 +1924,11 @@ const css = `
 
   /* SubTiers list (Rankings > Sub Tiers) */
   .panel.subpanel { background: #1f1f1f; border-color: #2a2a2a; padding: 0; overflow: hidden; }
-  .subwrap { overflow-x: auto; }
-  .slist { display: flex; flex-direction: column; min-width: 1620px; }
+  .subwrap {
+    overflow-x: auto;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .slist { display: flex; flex-direction: column; min-width: 1300px; }
   .srow {
     display: grid; grid-template-columns: 225px minmax(300px, 1fr) 120px 135px auto;
     align-items: center; gap: 14px; min-height: 135px; padding-right: 16px;
@@ -1956,7 +1957,7 @@ const css = `
   .sbox.spts { color: #fff; }
   .stiers { display: grid; gap: 12px 8px; justify-content: center; }
   .stier {
-    display: flex; align-items: center; gap: 6px; width: 116px; height: 48px; padding: 5px;
+    display: flex; align-items: center; gap: 6px; width: 140px; height: 48px; padding: 5px;
     background: #303030; border-radius: 999px;
   }
   .stier-icon {
