@@ -957,11 +957,11 @@ export default function Page() {
         onMouseLeave={() => setTip(null)}
       >
         <span className="stier-icon">
-          <ModeIcon id={m} size={46} />
+          <ModeIcon id={m} size={44} />
         </span>
         <span
           className="stier-pill"
-          style={retired ? { color: c.bg } : { background: c.bg, color: c.text }}
+          style={retired ? { color: c.bg, boxShadow: "none" } : { background: c.bg, color: c.text }}
         >
           {retired ? `R${tier}` : tier}
         </span>
@@ -2031,17 +2031,18 @@ const css = `
   .stiers { display: grid; gap: 12px 8px; justify-content: center; }
   .stier {
     display: flex; align-items: center; width: 176px; height: 72px; padding: 0;
-    background: #303030; border-radius: 999px; overflow: hidden;
+    background: #2f2f2f; border-radius: 999px; overflow: hidden;
   }
   .stier-icon {
-    position: relative; z-index: 0; width: 72px; height: 72px; margin-right: -12px; flex: 0 0 auto;
-    border-radius: 50%; background: #272727; display: grid; place-items: center;
+    position: relative; z-index: 0; width: 72px; height: 72px; margin-right: -9px; flex: 0 0 auto;
+    border-radius: 50%; background: #2c2c2c; display: grid; place-items: center;
+    box-shadow: inset 0 0 14px rgba(0,0,0,.28);
   }
   .stier-pill {
     position: relative; z-index: 1; flex: 1; height: 100%; display: grid; place-items: center;
-    border-radius: 0 999px 999px 0;
+    border-radius: 0 999px 999px 0; box-shadow: -3px 0 7px rgba(0,0,0,.3);
     font-family: "Arial Paneuropean", Arial, "Helvetica Neue", Helvetica, sans-serif;
-    font-size: 30px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
+    font-size: 35px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
   }
   .stier.empty { opacity: .45; }
 
