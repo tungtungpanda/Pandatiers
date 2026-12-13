@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Geist } from "next/font/google";
+import { Geist, Rubik } from "next/font/google";
 
 const geist = Geist({ subsets: ["latin"] });
+// font of the SubTiers list only (Rankings > Sub Tiers). Swap it here if you find a closer match.
+const subFont = Rubik({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 /* ---------------------------------------------------------------
    DATA — players now come live from /api/players (Base44)
@@ -454,6 +456,20 @@ function tierWeight(tier: Tier): number {
   return 700;
 }
 
+/* ---- SubTiers look (Rankings > Sub Tiers) ---- */
+const SUB_TIER_COLS = 6; // tier capsules per line (6 sub modes = 1 line; set 3 for two lines)
+const SUB_RANK_COLOR = ["#f6b12d", "#b9b9b9", "#e08a50"]; // #1 gold, #2 silver, #3 bronze
+// pill fill + text per tier; a retired tier is shown as "R" + tier in the fill color, no fill
+const SUB_PILL: Record<string, { bg: string; text: string }> = {
+  HT1: { bg: "#fbd13d", text: "#4a3500" }, MT1: { bg: "#e9c441", text: "#4a3500" }, LT1: { bg: "#d4b44a", text: "#4a3500" },
+  HT2: { bg: "#b4bac8", text: "#2b303c" }, MT2: { bg: "#a1a7b6", text: "#2b303c" }, LT2: { bg: "#8d92a0", text: "#2b303c" },
+  HT3: { bg: "#d9772a", text: "#4a2205" }, MT3: { bg: "#c9702b", text: "#4a2205" }, LT3: { bg: "#b9692c", text: "#4a2205" },
+  HT4: { bg: "#2d62e6", text: "#0b1a4a" }, MT4: { bg: "#4a86ee", text: "#0b1a4a" }, LT4: { bg: "#6aaaf0", text: "#123a70" },
+  HT5: { bg: "#4a4560", text: "#b9b3d1" }, MT5: { bg: "#403c55", text: "#a8a2c2" }, LT5: { bg: "#38354a", text: "#968fb0" },
+};
+// "Combat Master" -> "SubTiers Master"
+const subTitle = (name: string) => name.replace(/^Combat /, "SubTiers ");
+
 // how many players are shown per page in the overall list
 const PAGE_SIZE = 100;
 
@@ -580,6 +596,7 @@ export default function Page() {
   );
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
+  const isSub = section === "rankings" && tierFilter === "sub"; // SubTiers look
   const rankFiltered = useMemo(() => {
     if (tf === "both") return rank.players;
     const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
@@ -888,6 +905,38 @@ export default function Page() {
     );
   }
 
+  // SubTiers capsule: icon circle + colored tier pill (retired = "R" + tier, no fill)
+  function renderSubSlot([m, tier, opts]: TierEntry, idx: number) {
+    if (!tier) {
+      return (
+        <div className="stier empty" key={idx}>
+          <span className="stier-icon" />
+          <span className="stier-pill">–</span>
+        </div>
+      );
+    }
+    const retired = isRetired(tier, opts);
+    const c = SUB_PILL[tier] ?? { bg: "#3a3a46", text: "#c9c9d6" };
+    return (
+      <div
+        className="stier"
+        key={idx}
+        onMouseEnter={(e) => showTip(e, tier, opts)}
+        onMouseLeave={() => setTip(null)}
+      >
+        <span className="stier-icon">
+          <ModeIcon id={m} size={24} />
+        </span>
+        <span
+          className="stier-pill"
+          style={retired ? { color: c.bg } : { background: c.bg, color: c.text }}
+        >
+          {retired ? `R${tier}` : tier}
+        </span>
+      </div>
+    );
+  }
+
   // kit tierlist view: one column per tier number (1..5)
   const columns = useMemo(
     () =>
@@ -1163,7 +1212,7 @@ export default function Page() {
 
       {/* ---------- PANEL ---------- */}
       {section !== "home" && (
-      <section className={`panel ${section === "global" ? "round" : ""}`}>
+      <section className={`panel ${section === "global" ? "round" : ""} ${isSub && mode === "overall" ? "subpanel" : ""}`}>
 
         {section === "global" ? (
         <div className="scroll" key={`global-${safePage}`}>
@@ -1202,6 +1251,36 @@ export default function Page() {
               );
             })}
             {globalRows.length === 0 && <p className="none">{emptyText}</p>}
+          </div>
+        </div>
+        ) : isSub && mode === "overall" ? (
+        <div className={`subwrap ${subFont.className}`} key={`sub-${safePage}`}>
+          <div className="slist">
+            {pageRows.map((p) => {
+              const rk = rankOf.get(p.name) ?? 0;
+              const unranked = p.tiers.length === 0;
+              const top = !unranked && rk >= 1 && rk <= 3;
+              const col = top ? SUB_RANK_COLOR[rk - 1] : undefined;
+              const pts = totalPoints(p);
+              return (
+                <article className={`srow ${top ? "top" : ""}`} key={p.name} onClick={() => setSelectedName(p.name)}>
+                  <div className="srank" style={col ? { background: col } : undefined}>
+                    <span className="srank-num">{unranked ? "–" : rk}</span>
+                    <SkinImg className="srank-skin" skin={skinOf(p)} kind="mini" alt={p.name} />
+                  </div>
+                  <div className="swho">
+                    <h3 style={col ? { color: col } : undefined} title={p.name}>{p.name}</h3>
+                    <p>{unranked ? "Unranked" : subTitle(title(pts).name)}</p>
+                  </div>
+                  <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
+                  <div className="sbox spts">{pts}</div>
+                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${SUB_TIER_COLS}, 116px)` }}>
+                    {buildSlots(p).map(renderSubSlot)}
+                  </div>
+                </article>
+              );
+            })}
+            {rows.length === 0 && <p className="none">{emptyText}</p>}
           </div>
         </div>
         ) : mode === "overall" ? (
@@ -1844,6 +1923,51 @@ const css = `
   }
   .gm-card:hover { background: #151d34; border-color: #26324d; }
   .gm-icon { height: 48px; display: grid; place-items: center; }
+
+  /* SubTiers list (Rankings > Sub Tiers) */
+  .panel.subpanel { background: #1f1f1f; border-color: #2a2a2a; padding: 0; overflow: hidden; }
+  .subwrap { overflow-x: auto; }
+  .slist { display: flex; flex-direction: column; min-width: 1620px; }
+  .srow {
+    display: grid; grid-template-columns: 225px minmax(300px, 1fr) 120px 135px auto;
+    align-items: center; gap: 14px; min-height: 135px; padding-right: 16px;
+    background: #272727; border-top: 1px solid #1b1b1b; cursor: pointer;
+    animation: fadeUp .35s ease backwards;
+  }
+  .srow:first-child { border-top: none; }
+  .srow:hover { background: #2d2d2d; }
+  .srank { position: relative; align-self: stretch; background: #3b3b3b; overflow: hidden; }
+  .srank-num {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 64px; font-weight: 600; line-height: 1; color: #fff;
+  }
+  .srank-skin { position: absolute; right: 12px; bottom: 0; height: 122px; width: auto; }
+  .swho { min-width: 0; padding-left: 8px; }
+  .swho h3 {
+    font-size: 42px; font-weight: 700; line-height: 1.1; letter-spacing: -.5px; color: #555;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .swho p { margin-top: 6px; font-size: 22px; font-weight: 500; color: #5a5a5a; }
+  .srow.top .swho p { color: #fff; }
+  .sbox {
+    display: grid; place-items: center; height: 105px; border-radius: 12px;
+    background: #323232; font-size: 44px; font-weight: 700; letter-spacing: -.5px;
+  }
+  .sbox.spts { color: #fff; }
+  .stiers { display: grid; gap: 12px 8px; justify-content: center; }
+  .stier {
+    display: flex; align-items: center; gap: 6px; width: 116px; height: 48px; padding: 5px;
+    background: #303030; border-radius: 999px;
+  }
+  .stier-icon {
+    width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+    background: #1d1d1d; display: grid; place-items: center;
+  }
+  .stier-pill {
+    flex: 1; height: 100%; display: grid; place-items: center; border-radius: 999px;
+    font-size: 19px; font-weight: 700; letter-spacing: -.2px; color: #6b6b6b;
+  }
+  .stier.empty { opacity: .45; }
 
   /* ---------- animations & transitions ---------- */
   html { scroll-behavior: smooth; }
