@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Geist } from "next/font/google";
+import { Geist, Open_Sans } from "next/font/google";
 
 const geist = Geist({ subsets: ["latin"] });
+// the nodejs.org font (Open Sans), used only for the rank numbers of Main / Sub Tiers
+const rankFont = Open_Sans({ subsets: ["latin"], weight: ["700"] });
 
 /* ---------------------------------------------------------------
    DATA — players now come live from /api/players (Base44)
@@ -1309,7 +1311,7 @@ export default function Page() {
               return (
                 <article className={`srow ${top ? "top" : ""}`} key={p.name} onClick={() => setSelectedName(p.name)}>
                   <div className="srank" style={col ? { background: col } : undefined}>
-                    <span className="srank-num">{unranked ? "–" : rk}</span>
+                    <span className="srank-num" style={{ fontFamily: rankFont.style.fontFamily }}>{unranked ? "–" : rk}</span>
                     <SkinImg className="srank-skin" skin={skinOf(p)} kind="mini" alt={p.name} />
                   </div>
                   <div className="swho">
@@ -2067,7 +2069,6 @@ const css = `
   .srank { position: relative; align-self: stretch; background: #3b3b3b; overflow: hidden; }
   .srank-num {
     position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-    font-family: "Arial Paneuropean", Arial, "Helvetica Neue", Helvetica, sans-serif;
     font-size: 64px; font-weight: 700; line-height: 1; color: #fff;
   }
   .srank-skin { position: absolute; right: 12px; bottom: 0; height: 122px; width: auto; }
