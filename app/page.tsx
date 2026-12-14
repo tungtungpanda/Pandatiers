@@ -1391,7 +1391,7 @@ export default function Page() {
             return (
               <article className="row" key={p.name} onClick={() => setSelectedName(p.name)}>
                 <div className="rank" style={{ background: banner.bg }}>
-                  <span className="rank-num">{unranked ? "–" : `${rank}.`}</span>
+                  <span className="rank-num" style={{ fontFamily: geist.style.fontFamily, fontStyle: "normal", fontWeight: 700 }}>{unranked ? "–" : `${rank}.`}</span>
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
