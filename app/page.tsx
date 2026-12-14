@@ -465,6 +465,15 @@ const SUB_PILL: Record<string, { bg: string; text: string }> = {
   HT4: { bg: "#3563e0", text: "#000000" }, MT4: { bg: "#4a86ee", text: "#000000" }, LT4: { bg: "#75a6ee", text: "#000000" },
   HT5: { bg: "#3563e0", text: "#000000" }, MT5: { bg: "#4a86ee", text: "#000000" }, LT5: { bg: "#75a6ee", text: "#000000" }, // same colors as tier 4
 };
+// kit tierlist (Main / Sub Tiers > a kit tab): row color per tier + title color per column
+const KIT_ROW: Record<string, string> = {
+  HT1: "#ffd24a", MT1: "#e8bf49", LT1: "#d5ae48",
+  HT2: "#a7b3d0", MT2: "#979eb2", LT2: "#8b909f",
+  HT3: "#dd8a4a", MT3: "#dd8a4a", LT3: "#dd8a4a",
+  HT4: "#3a69e0", MT4: "#3a69e0", LT4: "#3a69e0",
+  HT5: "#3d6df0", MT5: "#3d6df0", LT5: "#3d6df0",
+};
+const KIT_HEAD = ["#f5a742", "#b5b5b5", "#d98a4a", "#7d7d7d", "#6b6b6b"];
 // "Combat Master" -> "SubTiers Master"
 const subTitle = (name: string) => name.replace(/^Combat /, "SubTiers ");
 
@@ -1246,7 +1255,7 @@ export default function Page() {
 
       {/* ---------- PANEL ---------- */}
       {section !== "home" && (
-      <section className={`panel ${section === "global" ? "round" : ""} ${isSub && mode === "overall" ? "subpanel" : ""}`}>
+      <section className={`panel ${section === "global" ? "round" : ""} ${isSub ? "subpanel" : ""}`}>
 
         {section === "global" ? (
         <div className="scroll" key={`global-${safePage}`}>
@@ -1315,6 +1324,48 @@ export default function Page() {
               );
             })}
             {rows.length === 0 && <p className="none">{emptyText}</p>}
+          </div>
+        </div>
+        ) : isSub ? (
+        <div className="kscroll" key={`kit-${section}-${tierFilter}-${mode}-${showRetired}`}>
+          <div className="kwrap">
+            <div className="khead">
+              {columns.map((col) => (
+                <div className="kh" key={col.n} style={{ color: KIT_HEAD[col.n - 1] }}>
+                  <span>TIER {col.n}</span>
+                  {col.n <= 3 && (
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                      <path d="M4 22h16" />
+                      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                    </svg>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="kcols">
+              {columns.map((col) => (
+                <div className="kcol" key={col.n}>
+                  {col.items.map(({ p, tier, retired }) => (
+                    <div
+                      className={`krow ${retired ? "ret" : ""}`}
+                      key={p.name}
+                      style={retired ? undefined : { background: KIT_ROW[tier] ?? "#3a69e0" }}
+                      onClick={() => setSelectedName(p.name)}
+                    >
+                      <span className="kstripe" style={{ background: regionColor(p.region) }} />
+                      <span className="kface">
+                        <SkinImg className="kface-img" skin={skinOf(p)} kind="mini" alt="" />
+                      </span>
+                      <span className="kname" title={p.name}>{p.name}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
         ) : mode === "overall" ? (
@@ -2045,6 +2096,43 @@ const css = `
     font-size: 38px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
   }
   .stier.empty { opacity: .45; }
+
+  /* kit tierlist (Main / Sub Tiers > a kit tab) */
+  .kscroll { overflow-x: auto; }
+  .kwrap {
+    min-width: 1100px;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .khead {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px;
+    height: 88px; align-items: center; background: #2d2d2d;
+  }
+  .kh {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 38px; font-weight: 800; letter-spacing: 1px; line-height: 1;
+  }
+  .kcols {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px;
+    background: #363636; min-height: 560px; margin-top: 14px;
+  }
+  .kcol { background: #262626; min-width: 0; }
+  .krow {
+    display: flex; align-items: center; gap: 10px; height: 49px; padding-right: 12px;
+    color: #111; cursor: pointer; border-bottom: 1px solid rgba(0,0,0,.3);
+    animation: fadeIn .3s ease backwards; transition: filter .15s ease;
+  }
+  .krow:hover { filter: brightness(1.08); }
+  .krow.ret { background: #3b3156; color: #e1d6ff; }
+  .kstripe { align-self: stretch; width: 12px; flex: 0 0 auto; }
+  .kface {
+    width: 36px; height: 36px; border-radius: 5px; overflow: hidden; flex: 0 0 auto;
+    background: rgba(0,0,0,.22); display: block;
+  }
+  .kface-img { width: 170%; height: 170%; margin-left: -35%; margin-top: 0; display: block; }
+  .kname {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 32px; font-weight: 400; line-height: 1;
+  }
 
   /* SubTiers tooltip (peak tier) */
   .tip.subtip {
