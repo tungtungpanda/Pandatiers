@@ -294,7 +294,7 @@ function skinSrc(kind: SkinKind, name: string): string {
     ? `https://visage.surgeplay.com/bust/256/${n}`
     : kind === "mini"
     ? `https://visage.surgeplay.com/bust/128/${n}`
-    : `https://mc-heads.net/avatar/${n}/32`;
+    : `https://mc-heads.net/avatar/${n}/72`;
 }
 
 // warms the browser cache with skins that are about to be shown (a few at a time, so
@@ -467,11 +467,12 @@ const SUB_PILL: Record<string, { bg: string; text: string }> = {
 };
 // kit tierlist (Main / Sub Tiers > a kit tab): row color per tier + title color per column
 const KIT_ROW: Record<string, string> = {
-  HT1: "#ffd24a", MT1: "#e8bf49", LT1: "#d5ae48",
-  HT2: "#a7b3d0", MT2: "#979eb2", LT2: "#8b909f",
-  HT3: "#dd8a4a", MT3: "#dd8a4a", LT3: "#dd8a4a",
-  HT4: "#3a69e0", MT4: "#3a69e0", LT4: "#3a69e0",
-  HT5: "#3d6df0", MT5: "#3d6df0", LT5: "#3d6df0",
+  // HT = lighter, MT = middle, LT = darker, so the three are easy to tell apart
+  HT1: "#ffd24a", MT1: "#e8bf49", LT1: "#d0a83f",
+  HT2: "#b2bedc", MT2: "#9aa2b8", LT2: "#848999",
+  HT3: "#eb9a5e", MT3: "#dd8a4a", LT3: "#c47638",
+  HT4: "#5185f5", MT4: "#3a69e0", LT4: "#3059c8",
+  HT5: "#5185f5", MT5: "#3a69e0", LT5: "#3059c8", // same colors as tier 4
 };
 const KIT_HEAD = ["#f5a742", "#b5b5b5", "#d98a4a", "#7d7d7d", "#6b6b6b"];
 // "Combat Master" -> "SubTiers Master"
@@ -1358,7 +1359,7 @@ export default function Page() {
                     >
                       <span className="kstripe" style={{ background: regionColor(p.region) }} />
                       <span className="kface">
-                        <SkinImg className="kface-img" skin={skinOf(p)} kind="mini" alt="" />
+                        <SkinImg className="kface-img" skin={skinOf(p)} kind="head" alt="" />
                       </span>
                       <span className="kname" title={p.name}>{p.name}</span>
                     </div>
@@ -2125,10 +2126,10 @@ const css = `
   .krow.ret { background: #3b3156; color: #e1d6ff; }
   .kstripe { align-self: stretch; width: 12px; flex: 0 0 auto; }
   .kface {
-    width: 36px; height: 36px; border-radius: 5px; overflow: hidden; flex: 0 0 auto;
-    background: rgba(0,0,0,.22); display: block;
+    width: 38px; height: 38px; border-radius: 6px; overflow: hidden; flex: 0 0 auto;
+    background: rgba(0,0,0,.25); display: grid; place-items: center;
   }
-  .kface-img { width: 170%; height: 170%; margin-left: -35%; margin-top: 0; display: block; }
+  .kface-img { width: 30px; height: 30px; display: block; image-rendering: pixelated; }
   .kname {
     min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-size: 32px; font-weight: 400; line-height: 1;
