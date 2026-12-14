@@ -604,9 +604,9 @@ export default function Page() {
   );
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
-  const isSub = section === "rankings" && tierFilter !== "both"; // the SubTiers look is used for Main Tiers and Sub Tiers
+  const isSub = section === "rankings"; // the SubTiers look is used for all of Rankings: Both, Main Tiers and Sub Tiers
   const tierTitle = (name: string) => (tierFilter === "sub" ? subTitle(name) : name); // "Combat X" stays on Main Tiers
-  const tierCols = tierFilter === "main" ? 4 : SUB_TIER_COLS; // capsules per line: 8 main kits = 4x2, 6 sub kits = 3x2
+  const tierCols = tierFilter === "main" ? 4 : tierFilter === "both" ? 7 : SUB_TIER_COLS; // capsules per line: 14 kits = 7x2, 8 main kits = 4x2, 6 sub kits = 3x2
   const rankFiltered = useMemo(() => {
     if (tf === "both") return rank.players;
     const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
@@ -826,10 +826,10 @@ export default function Page() {
 
   // a shared link (#player=Name) opens that player's SubTiers profile
   useEffect(() => {
-    const m = window.location.hash.match(/^#player=([^&]+)(?:&filter=(main|sub))?/);
+    const m = window.location.hash.match(/^#player=([^&]+)(?:&filter=(main|sub|both))?/);
     if (!m) return;
     setSection("rankings");
-    setTierFilter(m[2] === "main" ? "main" : "sub");
+    setTierFilter(m[2] === "main" || m[2] === "both" ? (m[2] as TierFilter) : "sub");
     setSelectedName(decodeURIComponent(m[1]));
   }, []);
 
@@ -1299,7 +1299,7 @@ export default function Page() {
         </div>
         ) : isSub && mode === "overall" ? (
         <div className="subwrap" key={`sub-${safePage}`}>
-          <div className="slist" style={{ minWidth: tierFilter === "main" ? 1560 : 1400 }}>
+          <div className="slist" style={{ minWidth: tierFilter === "both" ? 2060 : tierFilter === "main" ? 1560 : 1400 }}>
             {pageRows.map((p) => {
               const rk = rankOf.get(p.name) ?? 0;
               const unranked = p.tiers.length === 0;
@@ -1496,7 +1496,7 @@ export default function Page() {
         if (isSub) {
           return (
             <div className="overlay" onClick={() => setSelectedName(null)}>
-              <div className={`smodal ${tierFilter === "main" ? "wide" : ""}`} onClick={(e) => e.stopPropagation()}>
+              <div className={`smodal ${tierFilter !== "sub" ? "wide" : ""}`} onClick={(e) => e.stopPropagation()}>
                 <div className="smodal-top">
                   <div className="smodal-avatar">
                     <SkinImg skin={skinOf(selected)} kind="bust" alt={selected.name} eager />
@@ -1525,7 +1525,7 @@ export default function Page() {
                   <p className="smodal-region">
                     Region: {REGION_NAME[selected.region] ?? (selected.region || "Unknown")}
                   </p>
-                  <div className="smodal-tiers" style={{ gridTemplateColumns: `repeat(${tierCols}, 1fr)` }}>{buildSlots(selected).map(renderSubSlot)}</div>
+                  <div className="smodal-tiers" style={{ gridTemplateColumns: `repeat(${tierFilter === "sub" ? 3 : 4}, 1fr)` }}>{buildSlots(selected).map(renderSubSlot)}</div>
                   <p className="smodal-hint">Tap or hover to see peak tiers</p>
                 </div>
               </div>
