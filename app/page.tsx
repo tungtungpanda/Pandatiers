@@ -1309,7 +1309,7 @@ export default function Page() {
               return (
                 <article className={`srow ${top ? "top" : ""}`} key={p.name} onClick={() => setSelectedName(p.name)}>
                   <div className="srank" style={col ? { background: col } : undefined}>
-                    <span className="srank-num" style={{ fontFamily: geist.style.fontFamily }}>{unranked ? "–" : rk}</span>
+                    <span className="srank-num" style={{ fontFamily: geist.style.fontFamily, fontStyle: "italic", fontWeight: 800 }}>{unranked ? "–" : rk}</span>
                     <SkinImg className="srank-skin" skin={skinOf(p)} kind="mini" alt={p.name} />
                   </div>
                   <div className="swho">
@@ -1391,7 +1391,7 @@ export default function Page() {
             return (
               <article className="row" key={p.name} onClick={() => setSelectedName(p.name)}>
                 <div className="rank" style={{ background: banner.bg }}>
-                  <span className="rank-num" style={{ fontFamily: geist.style.fontFamily, fontStyle: "normal", fontWeight: 700 }}>{unranked ? "–" : `${rank}.`}</span>
+                  <span className="rank-num">{unranked ? "–" : `${rank}.`}</span>
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
