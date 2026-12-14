@@ -1299,7 +1299,7 @@ export default function Page() {
         </div>
         ) : isSub && mode === "overall" ? (
         <div className="subwrap" key={`sub-${safePage}`}>
-          <div className="slist" style={{ minWidth: tierFilter === "both" ? 2060 : tierFilter === "main" ? 1560 : 1400 }}>
+          <div className={`slist ${tierFilter === "both" ? "both" : ""}`} style={{ minWidth: tierFilter === "both" ? 1500 : tierFilter === "main" ? 1560 : 1400 }}>
             {pageRows.map((p) => {
               const rk = rankOf.get(p.name) ?? 0;
               const unranked = p.tiers.length === 0;
@@ -1318,7 +1318,7 @@ export default function Page() {
                   </div>
                   <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
                   <div className="sbox spts">{pts}</div>
-                  <div className="stiers" style={{ gridTemplateColumns: `repeat(${tierCols}, 176px)` }}>
+                  <div className="stiers" style={tierFilter === "both" ? undefined : { gridTemplateColumns: `repeat(${tierCols}, 176px)` }}>
                     {buildSlots(p).map(renderSubSlot)}
                   </div>
                 </article>
@@ -2097,6 +2097,22 @@ const css = `
     font-size: 38px; font-weight: 700; letter-spacing: 0; color: #6b6b6b;
   }
   .stier.empty { opacity: .45; }
+
+  /* Rankings > Both: all 14 capsules fit without a scroll bar */
+  .slist.both .srow {
+    grid-template-columns: 170px minmax(150px, 0.6fr) 80px 90px minmax(0, 1.8fr);
+    gap: 14px; min-height: 140px;
+  }
+  .slist.both .stiers { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px 8px; }
+  .slist.both .stier { width: 100%; height: 56px; }
+  .slist.both .stier-icon { width: 46px; height: 56px; }
+  .slist.both .stier-icon img { width: 34px; height: 34px; }
+  .slist.both .stier-pill { font-size: 22px; }
+  .slist.both .srank-num { font-size: 52px; left: 12px; }
+  .slist.both .srank-skin { height: 100px; right: 8px; }
+  .slist.both .swho h3 { font-size: 34px; }
+  .slist.both .swho p { font-size: 18px; }
+  .slist.both .sbox { height: 72px; font-size: 28px; }
 
   /* kit tierlist (Main / Sub Tiers > a kit tab) */
   .kscroll { overflow-x: auto; }
