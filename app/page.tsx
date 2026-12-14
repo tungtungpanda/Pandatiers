@@ -2067,7 +2067,8 @@ const css = `
   .srank { position: relative; align-self: stretch; background: #3b3b3b; overflow: hidden; }
   .srank-num {
     position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-    font-size: 64px; font-weight: 600; line-height: 1; color: #fff;
+    font-family: "Arial Paneuropean", Arial, "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 64px; font-weight: 700; line-height: 1; color: #fff;
   }
   .srank-skin { position: absolute; right: 12px; bottom: 0; height: 122px; width: auto; }
   .swho { min-width: 0; padding-left: 8px; }
