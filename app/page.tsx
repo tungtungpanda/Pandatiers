@@ -242,11 +242,18 @@ const POINTS: Record<string, number> = {
 // set to false if retired tiers should NOT count toward a player's points
 const COUNT_RETIRED_POINTS = true;
 
+// "Man Hunt", "man_hunt", "Shieldless UHC"... -> the matching mode id ("manhunt", "shieldlessuhc"...)
+function canonMode(m: string): string {
+  const k = String(m).toLowerCase().replace(/[\s_-]/g, "");
+  return MODES.find((x) => x.id === k)?.id ?? m;
+}
+
 // the API sends retired tiers as "R" + tier (e.g. "RMT1") -> [mode, "MT1", { retired: true }]
 function normalizeTiers(p: Player): Player {
   return {
     ...p,
-    tiers: (p.tiers ?? []).map(([m, t, o]) => {
+    tiers: (p.tiers ?? []).map(([m0, t, o]) => {
+      const m = canonMode(m0);
       const up = String(t).toUpperCase();
       if (up.startsWith("R") && TIER_ORDER.includes(up.slice(1))) {
         return [m, up.slice(1), { ...o, retired: true }] as TierEntry;
@@ -516,7 +523,7 @@ const BANNERS = [
 const LADDER = [...TIER_ORDER].reverse(); // LT5 -> HT1 (lowest to highest points)
 
 // total points / divisor gives the average that is turned into a tier
-const PVP_DIVISOR = 14; // PVP
+const PVP_DIVISOR = 14; // PVP (set to 15 if Manhunt should count in the average)
 const MCC_DIVISOR = 7; // minigames
 
 type AvgTier = { tier: Tier | null; next: Tier | null; pct: number };
