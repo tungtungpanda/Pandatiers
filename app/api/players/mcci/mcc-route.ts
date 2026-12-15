@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// Put this file at:  app/api/mcc/route.ts
 import { createClient } from "@base44/sdk";
 
 const base44 = createClient({
@@ -8,8 +7,7 @@ const base44 = createClient({
 });
 
 // The MCC Island (MCCI) modes live in the same Player records as the PvP modes:
-// /api/players shows only the PvP tier keys, this route shows only the other (MCCI) keys,
-// so the tiers and points are split in two. (An "mcci" field on the record is read too.)
+// /api/players shows only the PvP tier keys, this route shows only the other (MCCI) keys.
 // If the MCCI data is ever moved to its own entity, set BASE44_MCC_ENTITY to that entity's name.
 const MCC_ENTITY = process.env.BASE44_MCC_ENTITY;
 
@@ -23,6 +21,7 @@ const RANK = ["HT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3", "HT4", "MT
 const RANKING_KEYS = new Set([
   "vanilla", "uhc", "pot", "nethop", "nethpot", "smp", "sword", "axe", "mace", "spear",
   "ogv", "speed", "shieldless_uhc", "shieldlessuhc", "minecart", "cart", "diasmp", "dia_smp",
+  "manhunt", "man_hunt", "mh",
 ]);
 
 // "Battle Box" / "battleBox" / "battle_box" -> "battle_box"

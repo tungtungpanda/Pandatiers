@@ -1,13 +1,14 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from "@base44/sdk";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
 // --- CONFIG: adjust to your Base44 app -------------------------------------
-const ENTITY = process.env.BASE44_PLAYER_ENTITY ?? "Player"; // your entity name
+const ENTITY = process.env.BASE44_PLAYER_ENTITY ?? "Player";
 const base44 = createClient({
   appId: "69ee6a5a980621832f591be4",
-  headers: { Authorization: `Bearer ${process.env.BASE44_TOKEN}` }, // set in .env.local
+  headers: { Authorization: `Bearer ${process.env.BASE44_TOKEN}` },
 });
 // ----------------------------------------------------------------------------
 
@@ -37,6 +38,7 @@ type Entry = [string, string, { peak?: string; retired?: boolean }?];
 function readTiers(r: Record<string, any>): Entry[] {
   const out: Entry[] = [];
   const seen = new Set<string>();
+
   const push = (modeRaw: unknown, tier: unknown, extra?: { peak?: string; retired?: boolean }) => {
     const mode = canonMode(modeRaw);
     const t = String(tier ?? "").trim().toUpperCase();
@@ -55,6 +57,15 @@ function readTiers(r: Record<string, any>): Entry[] {
           retired: !!e.retired,
         });
       }
+    }
+  }
+
+  // shape C: r.tiers = { uhc: "HT1", manhunt: "RMT2" } with optional r.peak_tiers = { uhc: "HT1" }
+  if (r.tiers && typeof r.tiers === "object" && !Array.isArray(r.tiers)) {
+    for (const [k, v] of Object.entries(r.tiers)) {
+      if (typeof v !== "string") continue;
+      const peak = r.peak_tiers?.[k];
+      push(k, v, peak ? { peak: String(peak).toUpperCase() } : undefined);
     }
   }
 
