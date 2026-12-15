@@ -1,130 +1,153 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from "@base44/sdk";
-import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-// --- CONFIG: adjust to your Base44 app -------------------------------------
-const ENTITY = process.env.BASE44_PLAYER_ENTITY ?? "Player";
 const base44 = createClient({
-  appId: "69ee6a5a980621832f591be4",
+  appId: process.env.BASE44_APP_ID ?? "69ee6a5a980621832f591be4",
   headers: { Authorization: `Bearer ${process.env.BASE44_TOKEN}` },
 });
-// ----------------------------------------------------------------------------
 
-const MODE_IDS = [
-  "vanilla", "uhc", "pot", "nethpot", "smp", "sword", "axe", "mace",
-  "spear", "ogv", "speed", "shieldlessuhc", "cart", "diasmp", "manhunt",
-];
+const PLAYER_ENTITY = process.env.BASE44_PLAYER_ENTITY ?? "Player";
 
-// extra spellings -> mode id (keys are lowercase, without spaces/_/-)
-const ALIAS: Record<string, string> = {
-  mh: "manhunt",
-  nethop: "nethpot",
-  dia: "diasmp",
-  shieldless: "shieldlessuhc",
+const REGION_MAP: Record<string, string> = { OCE: "AU", NAE: "NA", NAW: "NA" };
+
+// "HT3" or "RHT3" (R = retired)
+const TIER_RE = /^(R?)([HML]T[1-5])$/;
+const RANK = ["HT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3", "HT4", "MT4", "LT4", "HT5", "MT5", "LT5"];
+
+// every PvP kit (Manhunt included) -> the id the page uses. Keys are lowercase without spaces/_/-
+const KIT_ID: Record<string, string> = {
+  vanilla: "vanilla", uhc: "uhc", pot: "pot", nethop: "nethpot", nethpot: "nethpot",
+  smp: "smp", sword: "sword", axe: "axe", mace: "mace", spear: "spear", ogv: "ogv",
+  speed: "speed", shieldlessuhc: "shieldlessuhc", shieldless: "shieldlessuhc",
+  minecart: "cart", cart: "cart", diasmp: "diasmp", dia: "diasmp",
+  manhunt: "manhunt", mh: "manhunt",
 };
 
 const squash = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const kitId = (k: unknown) => KIT_ID[squash(k)] ?? null;
 
-function canonMode(raw: unknown): string | null {
-  const k = squash(raw);
-  if (MODE_IDS.includes(k)) return k;
-  return ALIAS[k] ?? null;
+type Opts = { peak?: string; retired?: boolean };
+type Entry = [string, string, Opts];
+
+// the season that has the most recently created player (same rule as /api/mcc)
+function newestSeason(rows: any[]): string | null {
+  let best: any = null;
+  for (const r of rows) {
+    if (!r?.season_id) continue;
+    if (!best || String(r.created_date) > String(best.created_date)) best = r;
+  }
+  return best?.season_id ?? null;
 }
 
-type Extra = { peak?: string; retired?: boolean };
-type Entry = [string, string, Extra?];
+// PvP tiers of one row. Reads these shapes, from "tiers" or from any other object field:
+//   { uhc: "HT3", manhunt: "RMT2" }
+//   { tiers: { uhc: "HT3" }, peak_tiers: { uhc: "HT1" } }
+//   { manhunt: { tier: "HT3", peak_tier: "HT1" } }
+//   [ ["manhunt", "HT3"] ] or [ { kit, tier, peak, retired } ]
+// and one-row-per-kit records like { username, game: "manhunt", tier: "HT3" }
+function entriesOf(r: any): Entry[] {
+  const found = new Map<string, Entry>();
 
-function readTiers(r: Record<string, any>): Entry[] {
-  const out: Entry[] = [];
-  const seen = new Set<string>();
+  const add = (key: unknown, value: any, peakRaw: any) => {
+    const mode = kitId(key);
+    if (!mode || found.has(mode)) return;
+    const m = typeof value === "string" ? TIER_RE.exec(value.trim().toUpperCase()) : null;
+    if (!m) return;
 
-  const push = (modeRaw: unknown, tier: unknown, extra?: Extra) => {
-    const mode = canonMode(modeRaw);
-    const t = String(tier ?? "").trim().toUpperCase();
-    if (!mode || !t || seen.has(mode)) return;
-    seen.add(mode);
-    out.push(extra && (extra.peak || extra.retired) ? [mode, t, extra] : [mode, t]);
+    const tier = m[2];
+    const opts: Opts = {};
+    if (m[1]) opts.retired = true;
+
+    const pm = typeof peakRaw === "string" ? TIER_RE.exec(peakRaw.trim().toUpperCase()) : null;
+    if (pm && RANK.indexOf(pm[2]) < RANK.indexOf(tier)) opts.peak = pm[2];
+
+    found.set(mode, [mode, tier, opts]);
   };
 
-  const peakOf = (v: unknown): Extra | undefined =>
-    v ? { peak: String(v).toUpperCase() } : undefined;
+  const addGroup = (obj: any, peaks?: any) => {
+    if (!obj || typeof obj !== "object") return;
 
-  // shape A: r.tiers = [ ["manhunt","HT1"] ] or [ { kit|mode|gamemode, tier, peak?, retired? } ]
-  if (Array.isArray(r.tiers)) {
-    for (const e of r.tiers) {
-      if (Array.isArray(e)) push(e[0], e[1], e[2]);
-      else if (e && typeof e === "object") {
-        push(e.kit ?? e.mode ?? e.gamemode ?? e.name, e.tier, {
-          peak: e.peak ? String(e.peak).toUpperCase() : undefined,
-          retired: !!e.retired,
-        });
+    if (Array.isArray(obj)) {
+      for (const e of obj) {
+        if (Array.isArray(e)) add(e[0], e[1], e[2]?.peak);
+        else if (e && typeof e === "object" && typeof e.tier === "string") {
+          const t = String(e.tier).toUpperCase();
+          add(e.kit ?? e.mode ?? e.gamemode ?? e.name, e.retired && !t.startsWith("R") ? `R${t}` : t, e.peak ?? e.peak_tier);
+        }
+      }
+      return;
+    }
+
+    for (const [gk, gv] of Object.entries(obj)) {
+      if (typeof gv === "string") {
+        add(gk, gv, peaks?.[gk]);
+      } else if (gv && typeof gv === "object" && !Array.isArray(gv)) {
+        const o = gv as any;
+        if (typeof o.tier === "string") add(gk, o.tier, o.peak_tier ?? o.peak ?? peaks?.[gk]);
       }
     }
+  };
+
+  // "tiers" first, then every other object field (so Manhunt is found wherever it is stored)
+  for (const [k, v] of Object.entries(r ?? {})) {
+    if (!v || typeof v !== "object" || /peak/i.test(k)) continue;
+    addGroup(v, r[`peak_${k}`]);
   }
 
-  // shape C: r.tiers = { uhc: "HT1", manhunt: "RMT2" } or { manhunt: { tier: "HT1", peak_tier: "HT1" } }
-  if (r.tiers && typeof r.tiers === "object" && !Array.isArray(r.tiers)) {
-    for (const [k, v] of Object.entries(r.tiers as Record<string, any>)) {
-      const peak = r.peak_tiers?.[k];
-      if (typeof v === "string") push(k, v, peakOf(peak));
-      else if (v && typeof v === "object" && typeof v.tier === "string") {
-        push(k, v.tier, peakOf(v.peak_tier ?? v.peak ?? peak));
-      }
-    }
-  }
+  const game = r?.game ?? r?.minigame ?? r?.gamemode ?? r?.mode;
+  if (game && typeof r?.tier === "string") add(game, r.tier, r.peak_tier);
 
-  // shape B: one field per kit on the record ("manhunt", "Man_Hunt", "manhunt_tier"...)
-  for (const [key, value] of Object.entries(r)) {
-    if (typeof value !== "string" || !value) continue;
-    const k = squash(key).replace(/tier$/, "");
-    if (canonMode(k)) push(k, value);
-  }
-
-  // shape D: Manhunt stored inside any other object field (for example r.mcci = { manhunt: "HT1" })
-  for (const [field, obj] of Object.entries(r)) {
-    if (field === "tiers" || /peak/i.test(field)) continue;
-    if (!obj || typeof obj !== "object" || Array.isArray(obj)) continue;
-    const peaks = r[`peak_${field}`];
-    for (const [k, v] of Object.entries(obj as Record<string, any>)) {
-      if (canonMode(k) !== "manhunt") continue;
-      if (typeof v === "string") push(k, v, peakOf(peaks?.[k]));
-      else if (v && typeof v === "object" && typeof v.tier === "string") {
-        push(k, v.tier, peakOf(v.peak_tier ?? v.peak ?? peaks?.[k]));
-      }
-    }
-  }
-
-  return out;
+  return [...found.values()];
 }
 
 export async function GET(req: Request) {
   try {
-    const records: any[] = await (base44.entities as any)[ENTITY].list("-created_date", 2000);
+    const all: any[] = await (base44.entities as any)[PLAYER_ENTITY].list("-created_date", 2000);
 
-    // TEMPORARY: open /api/players?debug=1 to see how your records are stored.
-    // Delete this block when we're done.
+    // same season + one row per player as /api/mcc, so both lists stay in sync
+    const seasonId = process.env.BASE44_SEASON_ID || newestSeason(all);
+    const best = new Map<string, any>();
+    for (const r of all) {
+      const name = r?.username ?? r?.name;
+      if (!name) continue;
+      if ((r.season_id ?? null) !== (seasonId ?? null)) continue;
+      const key = String(name).toLowerCase();
+      const prev = best.get(key);
+      if (!prev || String(r.updated_date) > String(prev.updated_date)) best.set(key, r);
+    }
+    const rows = [...best.values()];
+
+    // TEMPORARY: /api/players?debug=1 shows how the records are stored. Delete when done.
     if (new URL(req.url).searchParams.get("debug") === "1") {
-      return NextResponse.json({
-        count: records.length,
-        keys: Object.keys(records[0] ?? {}),
-        sample: records[0],
+      const withManhunt = rows.filter((r) => entriesOf(r).some((e) => e[0] === "manhunt"));
+      return Response.json({
+        seasonId,
+        count: rows.length,
+        rowsWithManhunt: withManhunt.length,
+        keys: Object.keys(rows[0] ?? {}),
+        sampleManhuntRecord: withManhunt[0] ?? null,
+        sampleRecord: rows[0] ?? null,
       });
     }
 
-    const players = records
-      .map((r) => ({
-        name: String(r.name ?? r.username ?? r.player ?? "").trim(),
-        region: String(r.region ?? "").toUpperCase(),
-        skin: r.skin || undefined,
-        tiers: readTiers(r),
-      }))
-      .filter((p) => p.name);
+    const players = rows.map((r) => {
+      const region = String(r.region ?? "").toUpperCase();
+      const skinMatch = /\/bust\/\d+\/([^/?]+)/.exec(String(r.avatar_url ?? ""));
+      return {
+        name: String(r.username ?? r.name),
+        region: REGION_MAP[region] ?? (region || "EU"),
+        skin: skinMatch ? decodeURIComponent(skinMatch[1]) : r.skin || undefined,
+        tiers: entriesOf(r),
+      };
+    });
 
-    return NextResponse.json(players, { headers: { "Cache-Control": "no-store" } });
-  } catch (err) {
-    console.error("players api error:", err);
-    return NextResponse.json({ error: "Failed to load players" }, { status: 500 });
+    return Response.json(players, {
+      headers: { "cache-control": "s-maxage=15, stale-while-revalidate=30" },
+    });
+  } catch (e) {
+    console.error("players api error:", e);
+    return Response.json({ error: "upstream" }, { status: 502 });
   }
 }
