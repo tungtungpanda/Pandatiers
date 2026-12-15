@@ -79,9 +79,19 @@ function readTiers(r: Record<string, any>): Entry[] {
   return out;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const records: any[] = await (base44.entities as any)[ENTITY].list("-created_date", 2000);
+
+    // TEMPORARY: open /api/players?debug=1 to see how your records are stored.
+    // Delete this block when we're done.
+    if (new URL(req.url).searchParams.get("debug") === "1") {
+      return NextResponse.json({
+        count: records.length,
+        keys: Object.keys(records[0] ?? {}),
+        sample: records[0],
+      });
+    }
 
     const players = records
       .map((r) => ({

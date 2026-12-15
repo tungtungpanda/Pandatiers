@@ -2,7 +2,7 @@
 import { createClient } from "@base44/sdk";
 
 const base44 = createClient({
-  appId: process.env.BASE44_APP_ID!,
+  appId: process.env.BASE44_APP_ID ?? "69ee6a5a980621832f591be4",
   headers: { Authorization: `Bearer ${process.env.BASE44_TOKEN}` },
 });
 
