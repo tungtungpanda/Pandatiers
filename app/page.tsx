@@ -1671,14 +1671,14 @@ const css = `
   }
 
   /* tabs */
-  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 0; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
   .tab {
-    flex: 0 0 auto; min-width: 96px; padding: 14px 16px 10px; white-space: nowrap;
+    flex: 1 1 auto; min-width: 0; padding: 14px 10px 10px; white-space: nowrap;
     display: flex; flex-direction: column; align-items: center; gap: 4px;
     background: #0e1322; color: #55607d;
     border: 1px solid #151c30; border-bottom: 2px solid transparent;
     border-radius: 16px 16px 0 0;
-    font-size: 17px; font-weight: 700; cursor: pointer;
+    font-size: 16px; font-weight: 700; cursor: pointer;
   }
   .tab-icon { height: 34px; display: grid; place-items: center; opacity: .6; }
   .tab:hover { color: #9aa6c4; }
