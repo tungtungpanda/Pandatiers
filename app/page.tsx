@@ -523,7 +523,7 @@ const BANNERS = [
 const LADDER = [...TIER_ORDER].reverse(); // LT5 -> HT1 (lowest to highest points)
 
 // total points / divisor gives the average that is turned into a tier
-const PVP_DIVISOR = 14; // PVP (set to 15 if Manhunt should count in the average)
+const PVP_DIVISOR = 15; // CHANGED: PVP incl. Manhunt (15 modes). Set back to 14 to keep the old average.
 const MCC_DIVISOR = 7; // minigames
 
 type AvgTier = { tier: Tier | null; next: Tier | null; pct: number };
@@ -602,8 +602,11 @@ export default function Page() {
   const [menuOpen, setMenuOpen] = useState(false); // Rankings / Minigames dropdown in the navbar
 
   const rank = usePlayers("/api/players", true);
-  const mcc = usePlayers("/api/mcc", section === "minigames" || section === "global"); // MCC Island data (also needed by Global)
-  const mccPlayers = useMemo(
+  // CHANGED: always loaded, because Manhunt entries coming from /api/mcc are merged into the PVP rankings
+  const mcc = usePlayers("/api/mcc", true);
+
+  // CHANGED: raw MCC data with ids normalised
+  const mccAll = useMemo(
     () =>
       mcc.players.map((p) => ({
         ...p,
@@ -611,19 +614,48 @@ export default function Page() {
       })),
     [mcc.players]
   );
+
+  // CHANGED: minigames = everything EXCEPT Manhunt
+  const mccPlayers = useMemo(
+    () =>
+      mccAll
+        .map((p) => ({ ...p, tiers: p.tiers.filter(([m]) => m !== "manhunt") }))
+        .filter((p) => p.tiers.length > 0),
+    [mccAll]
+  );
+
+  // CHANGED: PVP = the /api/players list + any Manhunt tier that comes from /api/mcc
+  const pvpPlayers = useMemo(() => {
+    const map = new Map<string, Player>();
+    rank.players.forEach((p) => map.set(p.name.toLowerCase(), p));
+    mccAll.forEach((p) => {
+      const mh = p.tiers.filter(([m]) => m === "manhunt");
+      if (mh.length === 0) return;
+      const k = p.name.toLowerCase();
+      const existing = map.get(k);
+      if (!existing) {
+        map.set(k, { ...p, tiers: mh });
+      } else if (!existing.tiers.some(([m]) => m === "manhunt")) {
+        map.set(k, { ...existing, tiers: [...existing.tiers, ...mh] });
+      }
+    });
+    return [...map.values()];
+  }, [rank.players, mccAll]);
+
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
   const isSub = section === "rankings"; // the SubTiers look is used for all of Rankings: Both, Main Tiers and Sub Tiers
   const tierTitle = (name: string) => (tierFilter === "sub" ? subTitle(name) : name); // "Combat X" stays on Main Tiers
   const tierCols = tierFilter === "main" ? 4 : tierFilter === "both" ? 8 : SUB_TIER_COLS; // capsules per line: 15 kits = 8 + 7, 8 main kits = 4x2, 7 sub kits = 4 + 3
+  // CHANGED: uses pvpPlayers
   const rankFiltered = useMemo(() => {
-    if (tf === "both") return rank.players;
+    if (tf === "both") return pvpPlayers;
     const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
-    return rank.players.map((p) => ({
+    return pvpPlayers.map((p) => ({
       ...p,
       tiers: p.tiers.filter(([m]) => allowed.includes(m)),
     }));
-  }, [rank.players, tf]);
+  }, [pvpPlayers, tf]);
   const players = section === "minigames" ? mccPlayers : rankFiltered;
   const status =
     section === "minigames"
@@ -660,7 +692,7 @@ export default function Page() {
         );
 
   // Global list: merge PVP + minigames by player name.
-  // PVP: total points / 14 -> tier. Minigames: total points / 7 -> tier. Global points = PVP tier points + minigames tier points.
+  // PVP: total points / 15 -> tier. Minigames: total points / 7 -> tier. Global points = PVP tier points + minigames tier points.
   const globalRows = useMemo(() => {
     const map = new Map<string, GlobalRow>();
     const get = (p: Player) => {
@@ -675,7 +707,8 @@ export default function Page() {
       }
       return r;
     };
-    rank.players.forEach((p) => {
+    // CHANGED: uses pvpPlayers (includes Manhunt)
+    pvpPlayers.forEach((p) => {
       get(p).pvpAvg = totalPoints(p) / PVP_DIVISOR;
     });
     mccPlayers.forEach((p) => {
@@ -693,7 +726,7 @@ export default function Page() {
         b.pvpAvg + b.mccAvg - (a.pvpAvg + a.mccAvg) ||
         a.name.localeCompare(b.name)
     );
-  }, [rank.players, mccPlayers]);
+  }, [pvpPlayers, mccPlayers]); // CHANGED
 
   const globalRank = useMemo(() => {
     const map = new Map<string, number>();
