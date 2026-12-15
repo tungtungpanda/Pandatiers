@@ -33,19 +33,23 @@ function canonMode(raw: unknown): string | null {
   return ALIAS[k] ?? null;
 }
 
-type Entry = [string, string, { peak?: string; retired?: boolean }?];
+type Extra = { peak?: string; retired?: boolean };
+type Entry = [string, string, Extra?];
 
 function readTiers(r: Record<string, any>): Entry[] {
   const out: Entry[] = [];
   const seen = new Set<string>();
 
-  const push = (modeRaw: unknown, tier: unknown, extra?: { peak?: string; retired?: boolean }) => {
+  const push = (modeRaw: unknown, tier: unknown, extra?: Extra) => {
     const mode = canonMode(modeRaw);
     const t = String(tier ?? "").trim().toUpperCase();
     if (!mode || !t || seen.has(mode)) return;
     seen.add(mode);
     out.push(extra && (extra.peak || extra.retired) ? [mode, t, extra] : [mode, t]);
   };
+
+  const peakOf = (v: unknown): Extra | undefined =>
+    v ? { peak: String(v).toUpperCase() } : undefined;
 
   // shape A: r.tiers = [ ["manhunt","HT1"] ] or [ { kit|mode|gamemode, tier, peak?, retired? } ]
   if (Array.isArray(r.tiers)) {
@@ -60,12 +64,14 @@ function readTiers(r: Record<string, any>): Entry[] {
     }
   }
 
-  // shape C: r.tiers = { uhc: "HT1", manhunt: "RMT2" } with optional r.peak_tiers = { uhc: "HT1" }
+  // shape C: r.tiers = { uhc: "HT1", manhunt: "RMT2" } or { manhunt: { tier: "HT1", peak_tier: "HT1" } }
   if (r.tiers && typeof r.tiers === "object" && !Array.isArray(r.tiers)) {
-    for (const [k, v] of Object.entries(r.tiers)) {
-      if (typeof v !== "string") continue;
+    for (const [k, v] of Object.entries(r.tiers as Record<string, any>)) {
       const peak = r.peak_tiers?.[k];
-      push(k, v, peak ? { peak: String(peak).toUpperCase() } : undefined);
+      if (typeof v === "string") push(k, v, peakOf(peak));
+      else if (v && typeof v === "object" && typeof v.tier === "string") {
+        push(k, v.tier, peakOf(v.peak_tier ?? v.peak ?? peak));
+      }
     }
   }
 
@@ -74,6 +80,20 @@ function readTiers(r: Record<string, any>): Entry[] {
     if (typeof value !== "string" || !value) continue;
     const k = squash(key).replace(/tier$/, "");
     if (canonMode(k)) push(k, value);
+  }
+
+  // shape D: Manhunt stored inside any other object field (for example r.mcci = { manhunt: "HT1" })
+  for (const [field, obj] of Object.entries(r)) {
+    if (field === "tiers" || /peak/i.test(field)) continue;
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) continue;
+    const peaks = r[`peak_${field}`];
+    for (const [k, v] of Object.entries(obj as Record<string, any>)) {
+      if (canonMode(k) !== "manhunt") continue;
+      if (typeof v === "string") push(k, v, peakOf(peaks?.[k]));
+      else if (v && typeof v === "object" && typeof v.tier === "string") {
+        push(k, v.tier, peakOf(v.peak_tier ?? v.peak ?? peaks?.[k]));
+      }
+    }
   }
 
   return out;

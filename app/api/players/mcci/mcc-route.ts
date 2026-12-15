@@ -21,8 +21,10 @@ const RANK = ["HT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3", "HT4", "MT
 const RANKING_KEYS = new Set([
   "vanilla", "uhc", "pot", "nethop", "nethpot", "smp", "sword", "axe", "mace", "spear",
   "ogv", "speed", "shieldless_uhc", "shieldlessuhc", "minecart", "cart", "diasmp", "dia_smp",
-  "manhunt", "man_hunt", "mh",
 ]);
+
+// Manhunt belongs to the main rankings, so it is NEVER returned here, whatever the key looks like
+const isManhuntKey = (mode: string) => mode.replace(/_/g, "").includes("manhunt") || mode === "mh";
 
 // "Battle Box" / "battleBox" / "battle_box" -> "battle_box"
 const gameId = (k: string) =>
@@ -69,7 +71,7 @@ function entriesOf(r: any, skipRankingKeys: boolean): Entry[] {
 
   const add = (key: string, value: any, peakRaw: any) => {
     const mode = gameId(String(key));
-    if (!mode || (skipRankingKeys && RANKING_KEYS.has(mode))) return;
+    if (!mode || isManhuntKey(mode) || (skipRankingKeys && RANKING_KEYS.has(mode))) return;
     const m = typeof value === "string" ? TIER_RE.exec(value.trim().toUpperCase()) : null;
     if (!m) return;
 
