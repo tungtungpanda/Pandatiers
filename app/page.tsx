@@ -39,8 +39,8 @@ const MODES: { id: ModeId; label: string; icon: string; color: string }[] = [
 ];
 
 // Main / Sub tier split for the Rankings page
-const MAIN_MODES = ["uhc", "axe", "sword", "nethpot", "pot", "vanilla", "smp", "mace"];
-const SUB_MODES = ["spear", "ogv", "speed", "shieldlessuhc", "cart", "diasmp", "manhunt"];
+const MAIN_MODES = ["uhc", "axe", "sword", "nethpot", "pot", "vanilla", "smp", "mace", "manhunt"];
+const SUB_MODES = ["spear", "ogv", "speed", "shieldlessuhc", "cart", "diasmp"];
 type TierFilter = "both" | "main" | "sub";
 type Section = "home" | "rankings" | "minigames" | "global";
 const TIER_FILTERS: [TierFilter, string][] = [
@@ -468,7 +468,7 @@ function tierWeight(tier: Tier): number {
 }
 
 /* ---- SubTiers look (Rankings > Sub Tiers) ---- */
-const SUB_TIER_COLS = 4; // tier capsules per line: 7 sub modes = 4 + 3
+const SUB_TIER_COLS = 3; // tier capsules per line: 6 sub modes = a 3x2 block
 const SUB_RANK_COLOR = ["#f6b12d", "#b9b9b9", "#e08a50"]; // #1 gold, #2 silver, #3 bronze
 // pill fill + text per tier; a retired tier is shown as "R" + tier in the fill color, no fill
 const SUB_PILL: Record<string, { bg: string; text: string }> = {
@@ -650,7 +650,7 @@ export default function Page() {
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
   const isSub = section === "rankings"; // the SubTiers look is used for all of Rankings: Both, Main Tiers and Sub Tiers
   const tierTitle = (name: string) => (tierFilter === "sub" ? subTitle(name) : name); // "Combat X" stays on Main Tiers
-  const tierCols = tierFilter === "main" ? 4 : tierFilter === "both" ? 8 : SUB_TIER_COLS; // capsules per line: 15 kits = 8 + 7, 8 main kits = 4x2, 7 sub kits = 4 + 3
+  const tierCols = tierFilter === "main" ? 5 : tierFilter === "both" ? 8 : SUB_TIER_COLS; // capsules per line: 15 kits = 8 + 7, 9 main kits = 5 + 4, 6 sub kits = 3x2
   const rankFiltered = useMemo(() => {
     if (tf === "both") return pvpPlayers;
     const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
@@ -1343,7 +1343,7 @@ export default function Page() {
         </div>
         ) : isSub && mode === "overall" ? (
         <div className="subwrap" key={`sub-${safePage}`}>
-          <div className={`slist ${tierFilter === "both" ? "both" : ""}`} style={{ minWidth: tierFilter === "both" ? 1600 : 1560 }}>
+          <div className={`slist ${tierFilter === "both" ? "both" : ""}`} style={{ minWidth: tierFilter === "both" ? 1600 : tierFilter === "main" ? 1760 : 1400 }}>
             {pageRows.map((p) => {
               const rk = rankOf.get(p.name) ?? 0;
               const unranked = p.tiers.length === 0;
@@ -1569,7 +1569,7 @@ export default function Page() {
                   <p className="smodal-region">
                     Region: {REGION_NAME[selected.region] ?? (selected.region || "Unknown")}
                   </p>
-                  <div className="smodal-tiers" style={{ gridTemplateColumns: `repeat(4, 1fr)` }}>{buildSlots(selected).map(renderSubSlot)}</div>
+                  <div className="smodal-tiers" style={{ gridTemplateColumns: `repeat(${tierFilter === "main" ? 5 : tierFilter === "sub" ? 3 : 4}, 1fr)` }}>{buildSlots(selected).map(renderSubSlot)}</div>
                   <p className="smodal-hint">Tap or hover to see peak tiers</p>
                 </div>
               </div>
