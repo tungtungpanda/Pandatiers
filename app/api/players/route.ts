@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from "@base44/sdk";
 
-export const dynamic = "force-dynamic";
+// NOTE: no `export const dynamic / revalidate / runtime` here.
+// Your next.config has `cacheComponents` on, which rejects those exports and breaks the build.
 
 const base44 = createClient({
   appId: process.env.BASE44_APP_ID ?? "69ee6a5a980621832f591be4",
