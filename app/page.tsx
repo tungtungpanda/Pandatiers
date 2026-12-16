@@ -29,13 +29,13 @@ const MODES: { id: ModeId; label: string; icon: string; color: string }[] = [
   { id: "sword", label: "Sword", icon: "🗡️", color: "#5cb8ff" },
   { id: "axe", label: "Axe", icon: "🪓", color: "#4aa3ff" },
   { id: "mace", label: "Mace", icon: "🔨", color: "#9aa0b4" },
+  { id: "manhunt", label: "Manhunt", icon: "🧭", color: "#e6b450" },
   { id: "spear", label: "Spear", icon: "🔱", color: "#b9a2f0" },
   { id: "ogv", label: "OGV", icon: "⚔️", color: "#e0b050" },
   { id: "speed", label: "Speed", icon: "⚡", color: "#5de0e6" },
   { id: "shieldlessuhc", label: "Shieldless UHC", icon: "💔", color: "#ff6b6b" },
   { id: "cart", label: "Cart", icon: "🛒", color: "#c0c8d8" },
   { id: "diasmp", label: "DiaSMP", icon: "🔷", color: "#4de3ff" },
-  { id: "manhunt", label: "Manhunt", icon: "🧭", color: "#e6b450" },
 ];
 
 // Main / Sub tier split for the Rankings page
