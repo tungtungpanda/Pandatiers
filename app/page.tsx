@@ -73,7 +73,8 @@ function canonGame(id: string): string {
 }
 // true for any spelling of Manhunt ("manhunt", "man_hunt", "Man Hunt", "Man-Hunt"...)
 function isManhunt(m: string): boolean {
-  return String(m).toLowerCase().replace(/[\s_-]/g, "").includes("manhunt");
+  const k = String(m).toLowerCase().replace(/[\s_-]/g, "");
+  return k.includes("manhunt") || k.includes("hunt") || k === "mh";
 }
 const MCC_EMOJI: Record<string, string> = {
   skybattle: "🪂", battlebox: "🟦", tgttos: "🐔", holeinthewall: "🧱",
