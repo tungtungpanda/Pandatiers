@@ -1570,7 +1570,7 @@ export default function Page() {
                   <p className="smodal-region">
                     Region: {REGION_NAME[selected.region] ?? (selected.region || "Unknown")}
                   </p>
-                  <div className="smodal-tiers" style={{ gridTemplateColumns: `repeat(4, 1fr)` }}>{buildSlots(selected).map(renderSubSlot)}</div>
+                  <div className="smodal-tiers">{buildSlots(selected).map(renderSubSlot)}</div>
                   <p className="smodal-hint">Tap or hover to see peak tiers</p>
                 </div>
               </div>
@@ -2232,7 +2232,7 @@ const css = `
   .smodal-region { font-size: 26px; color: #6f6f6f; margin-bottom: 14px; }
   .smodal-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .smodal-tiers .stier { width: 100%; }
-  .smodal.wide { width: min(900px, 100%); }
+  .smodal.wide { width: min(760px, 100%); }
   .smodal-hint { margin-top: 16px; text-align: center; font-style: italic; font-size: 24px; color: #6b6b6b; }
   @media (max-width: 640px) {
     .smodal-card { margin: 135px 14px 0; padding: 18px 14px; }
