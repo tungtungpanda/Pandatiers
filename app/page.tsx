@@ -73,7 +73,7 @@ function canonGame(id: string): string {
 }
 // true for any spelling of Manhunt ("manhunt", "man_hunt", "Man Hunt", "Man-Hunt"...)
 function isManhunt(m: string): boolean {
-  return String(m).toLowerCase().replace(/[\s_-]/g, "") === "manhunt";
+  return String(m).toLowerCase().replace(/[\s_-]/g, "").includes("manhunt");
 }
 const MCC_EMOJI: Record<string, string> = {
   skybattle: "🪂", battlebox: "🟦", tgttos: "🐔", holeinthewall: "🧱",
@@ -676,7 +676,7 @@ export default function Page() {
     const extra = new Set<string>();
     mccPlayers.forEach((p) =>
       p.tiers.forEach(([m]) => {
-        if (!MCC_GAMES.includes(m)) extra.add(m);
+        if (!MCC_GAMES.includes(m) && !isManhunt(m)) extra.add(m);
       })
     );
     const ids = [...MCC_GAMES, ...[...extra].sort()];
