@@ -492,6 +492,37 @@ const KIT_HEAD = ["#f5a742", "#b5b5b5", "#d98a4a", "#7d7d7d", "#6b6b6b"];
 // "Combat Master" -> "SubTiers Master"
 const subTitle = (name: string) => name.replace(/^Combat /, "SubTiers ");
 
+/* ---- Special HT1 look: demisexual flag pattern ---- */
+// this player's active HT1 in UHC uses the flag pattern instead of the yellow
+const DEMI_PLAYER = "pandaxlive";
+const DEMI_MODE = "uhc";
+const DEMI_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 322 193' preserveAspectRatio='none'>" +
+  "<rect width='322' height='193' fill='#ffffff'/>" +
+  "<rect y='77' width='322' height='39' fill='#6e006e'/>" +
+  "<rect y='116' width='322' height='77' fill='#d3d3d3'/>" +
+  "<polygon points='0,0 122,96.5 0,193' fill='#000000'/>" +
+  "</svg>";
+const DEMI_FLAG = `url("data:image/svg+xml,${encodeURIComponent(DEMI_SVG)}")`;
+function isDemiHT1(owner: string | undefined, mode: string, tier: Tier, retired: boolean): boolean {
+  return (
+    !retired &&
+    tier === "HT1" &&
+    mode === DEMI_MODE &&
+    !!owner &&
+    owner.toLowerCase() === DEMI_PLAYER
+  );
+}
+// flag background + a white outline on the text so it stays readable over the black triangle
+const DEMI_STYLE = {
+  backgroundImage: DEMI_FLAG,
+  backgroundSize: "100% 100%",
+  backgroundRepeat: "no-repeat",
+  color: "#000000",
+  WebkitTextStroke: "5px #ffffff",
+  paintOrder: "stroke fill",
+} as const;
+
 // how many players are shown per page in the overall list
 const PAGE_SIZE = 100;
 
@@ -995,7 +1026,7 @@ export default function Page() {
   }
 
   // SubTiers capsule: icon circle + colored tier pill (retired = "R" + tier, no fill)
-  function renderSubSlot([m, tier, opts]: TierEntry, idx: number) {
+  function renderSubSlot([m, tier, opts]: TierEntry, idx: number, owner?: string) {
     if (!tier) {
       return (
         <div className="stier empty" key={idx}>
@@ -1006,6 +1037,7 @@ export default function Page() {
     }
     const retired = isRetired(tier, opts);
     const c = SUB_PILL[tier] ?? { bg: "#3a3a46", text: "#c9c9d6" };
+    const demi = isDemiHT1(owner, m, tier, retired);
     return (
       <div
         className="stier"
@@ -1018,7 +1050,13 @@ export default function Page() {
         </span>
         <span
           className="stier-pill"
-          style={retired ? { color: c.bg } : { background: c.bg, color: c.text }}
+          style={
+            retired
+              ? { color: c.bg }
+              : demi
+              ? DEMI_STYLE
+              : { background: c.bg, color: c.text }
+          }
         >
           {retired ? `R${tier}` : tier}
         </span>
@@ -1364,7 +1402,7 @@ export default function Page() {
                   <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
                   <div className="sbox spts">{pts}</div>
                   <div className="stiers" style={tierFilter === "both" ? undefined : { gridTemplateColumns: `repeat(${tierCols}, 176px)` }}>
-                    {buildSlots(p).map(renderSubSlot)}
+                    {buildSlots(p).map((e, i) => renderSubSlot(e, i, p.name))}
                   </div>
                 </article>
               );
@@ -1399,14 +1437,26 @@ export default function Page() {
                     <div
                       className={`krow ${retired ? "ret" : ""}`}
                       key={p.name}
-                      style={retired ? undefined : { background: KIT_ROW[tier] ?? "#3a69e0" }}
+                      style={
+                        retired
+                          ? undefined
+                          : isDemiHT1(p.name, mode, tier, retired)
+                          ? { backgroundImage: DEMI_FLAG, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" }
+                          : { background: KIT_ROW[tier] ?? "#3a69e0" }
+                      }
                       onClick={() => setSelectedName(p.name)}
                     >
                       <span className="kstripe" style={{ background: regionColor(p.region) }} />
                       <span className="kface">
                         <SkinImg className="kface-img" skin={skinOf(p)} kind="head" alt="" />
                       </span>
-                      <span className="kname" title={p.name}>{p.name}</span>
+                      <span
+                        className="kname"
+                        title={p.name}
+                        style={isDemiHT1(p.name, mode, tier, retired) ? { WebkitTextStroke: "5px #ffffff", paintOrder: "stroke fill" } : undefined}
+                      >
+                        {p.name}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -1570,7 +1620,7 @@ export default function Page() {
                   <p className="smodal-region">
                     Region: {REGION_NAME[selected.region] ?? (selected.region || "Unknown")}
                   </p>
-                  <div className="smodal-tiers">{buildSlots(selected).map(renderSubSlot)}</div>
+                  <div className="smodal-tiers">{buildSlots(selected).map((e, i) => renderSubSlot(e, i, selected.name))}</div>
                   <p className="smodal-hint">Tap or hover to see peak tiers</p>
                 </div>
               </div>
