@@ -503,6 +503,7 @@ const DEMI_SVG =
   "<rect y='116' width='322' height='77' fill='#d3d3d3'/>" +
   "<polygon points='0,0 122,96.5 0,193' fill='#000000'/>" +
   "</svg>";
+const DEMI_OUTLINE = "#f5b942"; // gold outline around the text
 const DEMI_FLAG = `url("data:image/svg+xml,${encodeURIComponent(DEMI_SVG)}")`;
 function isDemiHT1(owner: string | undefined, mode: string, tier: Tier, retired: boolean): boolean {
   return (
@@ -513,13 +514,13 @@ function isDemiHT1(owner: string | undefined, mode: string, tier: Tier, retired:
     owner.toLowerCase() === DEMI_PLAYER
   );
 }
-// flag background + a white outline on the text so it stays readable over the black triangle
+// flag background + a gold outline on the text so it stays readable over the black triangle
 const DEMI_STYLE = {
   backgroundImage: DEMI_FLAG,
   backgroundSize: "100% 100%",
   backgroundRepeat: "no-repeat",
   color: "#000000",
-  WebkitTextStroke: "5px #ffffff",
+  WebkitTextStroke: `5px ${DEMI_OUTLINE}`,
   paintOrder: "stroke fill",
 } as const;
 
@@ -1453,7 +1454,7 @@ export default function Page() {
                       <span
                         className="kname"
                         title={p.name}
-                        style={isDemiHT1(p.name, mode, tier, retired) ? { WebkitTextStroke: "5px #ffffff", paintOrder: "stroke fill" } : undefined}
+                        style={isDemiHT1(p.name, mode, tier, retired) ? { WebkitTextStroke: `5px ${DEMI_OUTLINE}`, paintOrder: "stroke fill" } : undefined}
                       >
                         {p.name}
                       </span>
