@@ -503,9 +503,10 @@ const KIT_HEAD = ["#f5a742", "#b5b5b5", "#d98a4a", "#7d7d7d", "#6b6b6b"];
 const subTitle = (name: string) => name.replace(/^Combat /, "SubTiers ");
 
 /* ---- Special HT1 look: demisexual flag pattern ---- */
-// this player's active HT1 in UHC uses the flag pattern instead of the yellow
+// this player's HT1 in these modes uses the flag pattern instead of the yellow
+// (active HT1 = flag background, retired HT1 = flag colors on the "RHT1" text)
 const DEMI_PLAYER = "pandaxlive";
-const DEMI_MODE = "uhc";
+const DEMI_MODES = ["uhc", "manhunt"];
 const DEMI_SVG =
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 322 193' preserveAspectRatio='none'>" +
   "<rect width='322' height='193' fill='#ffffff'/>" +
@@ -519,7 +520,17 @@ function isDemiHT1(owner: string | undefined, mode: string, tier: Tier, retired:
   return (
     !retired &&
     tier === "HT1" &&
-    mode === DEMI_MODE &&
+    DEMI_MODES.includes(mode) &&
+    !!owner &&
+    owner.toLowerCase() === DEMI_PLAYER
+  );
+}
+// the RETIRED HT1 of that player in those modes: the "RHT1" text itself is painted with the flag
+function isDemiRHT1(owner: string | undefined, mode: string, tier: Tier, retired: boolean): boolean {
+  return (
+    retired &&
+    tier === "HT1" &&
+    DEMI_MODES.includes(mode) &&
     !!owner &&
     owner.toLowerCase() === DEMI_PLAYER
   );
@@ -532,6 +543,19 @@ const DEMI_STYLE = {
   color: "#000000",
   WebkitTextStroke: `5px ${DEMI_OUTLINE}`,
   paintOrder: "stroke fill",
+} as const;
+// retired version: no pill fill, the flag is clipped to the letters, with a thin gold edge for readability
+const DEMI_TEXT_STYLE = {
+  backgroundImage: DEMI_FLAG,
+  backgroundSize: "100% 100%",
+  backgroundRepeat: "no-repeat",
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  WebkitTextFillColor: "transparent",
+  color: "transparent",
+  filter:
+    `drop-shadow(1px 0 0 ${DEMI_OUTLINE}) drop-shadow(-1px 0 0 ${DEMI_OUTLINE}) ` +
+    `drop-shadow(0 1px 0 ${DEMI_OUTLINE}) drop-shadow(0 -1px 0 ${DEMI_OUTLINE})`,
 } as const;
 
 // how many players are shown per page in the overall list
@@ -1051,6 +1075,7 @@ export default function Page() {
     const retired = isRetired(tier, opts);
     const c = SUB_PILL[tier] ?? { bg: "#3a3a46", text: "#c9c9d6" };
     const demi = isDemiHT1(owner, m, tier, retired);
+    const demiR = isDemiRHT1(owner, m, tier, retired);
     return (
       <div
         className="stier"
@@ -1065,7 +1090,9 @@ export default function Page() {
           className="stier-pill"
           style={
             retired
-              ? { color: c.bg }
+              ? demiR
+                ? DEMI_TEXT_STYLE
+                : { color: c.bg }
               : demi
               ? DEMI_STYLE
               : { background: c.bg, color: c.text }
@@ -1476,7 +1503,13 @@ export default function Page() {
                       <span
                         className="kname"
                         title={p.name}
-                        style={isDemiHT1(p.name, mode, tier, retired) ? { WebkitTextStroke: `5px ${DEMI_OUTLINE}`, paintOrder: "stroke fill" } : undefined}
+                        style={
+                          isDemiHT1(p.name, mode, tier, retired)
+                            ? { WebkitTextStroke: `5px ${DEMI_OUTLINE}`, paintOrder: "stroke fill" }
+                            : isDemiRHT1(p.name, mode, tier, retired)
+                            ? DEMI_TEXT_STYLE
+                            : undefined
+                        }
                       >
                         {p.name}
                       </span>
