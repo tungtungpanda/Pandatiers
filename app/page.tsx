@@ -544,7 +544,7 @@ const DEMI_STYLE = {
   WebkitTextStroke: `5px ${DEMI_OUTLINE}`,
   paintOrder: "stroke fill",
 } as const;
-// retired version: no pill fill, the flag is clipped to the letters, with a thin gold edge for readability
+// retired version: no pill fill, the flag is clipped to the letters, no outline
 const DEMI_TEXT_STYLE = {
   backgroundImage: DEMI_FLAG,
   backgroundSize: "100% 100%",
@@ -553,9 +553,6 @@ const DEMI_TEXT_STYLE = {
   backgroundClip: "text",
   WebkitTextFillColor: "transparent",
   color: "transparent",
-  filter:
-    `drop-shadow(1px 0 0 ${DEMI_OUTLINE}) drop-shadow(-1px 0 0 ${DEMI_OUTLINE}) ` +
-    `drop-shadow(0 1px 0 ${DEMI_OUTLINE}) drop-shadow(0 -1px 0 ${DEMI_OUTLINE})`,
 } as const;
 
 // how many players are shown per page in the overall list
