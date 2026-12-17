@@ -288,6 +288,16 @@ function totalPoints(p: Player): number {
   return p.tiers.reduce((sum, [, tier, opts]) => sum + entryPoints(tier, opts), 0);
 }
 
+// "Active list": retired tiers are removed and peak tiers are ignored (only the current tier counts)
+function toActive(p: Player): Player {
+  return {
+    ...p,
+    tiers: p.tiers
+      .filter(([, tier, opts]) => !isRetired(tier, opts))
+      .map(([m, tier, opts]) => [m, tier, opts?.peak ? { ...opts, peak: undefined } : opts] as TierEntry),
+  };
+}
+
 const REGION_COLOR: Record<string, string> = {
   NA: "#ff4d5e", EU: "#5de08a", AS: "#f5d442", SA: "#c58cff", AU: "#5cb8ff",
   AF: "#ff9f43", ME: "#ff7bd5",
@@ -641,16 +651,17 @@ export default function Page() {
   const rank = usePlayers("/api/players", true);
   // always loaded, because Manhunt entries coming from /api/mcc are merged into the PVP rankings
   const mcc = usePlayers("/api/mcc", true);
+  const [activeOnly, setActiveOnly] = useState(false); // "Active list" button: no retired tiers, no peak tiers
+  const activeOn = activeOnly && section !== "home"; // the home page always shows the normal data
 
   // raw MCC data with ids normalised (any Manhunt spelling becomes "manhunt")
-  const mccAll = useMemo(
-    () =>
-      mcc.players.map((p) => ({
-        ...p,
-        tiers: p.tiers.map(([m, t, o]) => [isManhunt(m) ? "manhunt" : canonGame(m), t, o] as TierEntry),
-      })),
-    [mcc.players]
-  );
+  const mccAll = useMemo(() => {
+    const all = mcc.players.map((p) => ({
+      ...p,
+      tiers: p.tiers.map(([m, t, o]) => [isManhunt(m) ? "manhunt" : canonGame(m), t, o] as TierEntry),
+    }));
+    return activeOn ? all.map(toActive) : all;
+  }, [mcc.players, activeOn]);
 
   // minigames = everything EXCEPT Manhunt
   const mccPlayers = useMemo(
@@ -664,7 +675,7 @@ export default function Page() {
   // PVP = the /api/players list + any Manhunt tier that comes from /api/mcc
   const pvpPlayers = useMemo(() => {
     const map = new Map<string, Player>();
-    rank.players.forEach((p) => map.set(p.name.toLowerCase(), p));
+    (activeOn ? rank.players.map(toActive) : rank.players).forEach((p) => map.set(p.name.toLowerCase(), p));
     mccAll.forEach((p) => {
       const mh = p.tiers.filter(([m]) => isManhunt(m));
       if (mh.length === 0) return;
@@ -676,8 +687,9 @@ export default function Page() {
         map.set(k, { ...existing, tiers: [...existing.tiers, ...mh] });
       }
     });
-    return [...map.values()];
-  }, [rank.players, mccAll]);
+    const all = [...map.values()];
+    return activeOn ? all.filter((p) => p.tiers.length > 0) : all; // players with only retired tiers disappear
+  }, [rank.players, mccAll, activeOn]);
 
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
@@ -1296,7 +1308,17 @@ export default function Page() {
             ))}
           </div>
         )}
-        {mode !== "overall" && (
+        <button
+          className={`retired-btn active-btn ${activeOnly ? "on" : ""}`}
+          onClick={() => {
+            setActiveOnly((v) => !v);
+            setPage(1);
+          }}
+          aria-pressed={activeOnly}
+        >
+          <span className="retired-dot" /> Active list
+        </button>
+        {mode !== "overall" && !activeOnly && (
           <button
             className={`retired-btn ${showRetired ? "on" : ""}`}
             onClick={() => setShowRetired((v) => !v)}
@@ -1812,6 +1834,8 @@ const css = `
     border: 2px solid #55607d; background: transparent;
   }
   .retired-btn.on .retired-dot { background: #a78bfa; border-color: #a78bfa; }
+  .retired-btn.active-btn.on { background: #14301f; color: #7ff0a8; border-color: #3ccf7a; }
+  .retired-btn.active-btn.on .retired-dot { background: #3ccf7a; border-color: #3ccf7a; }
   .server { display: flex; align-items: center; gap: 10px; }
   .server-logo {
     font-weight: 900; font-size: 13px; line-height: 1; text-align: center;
