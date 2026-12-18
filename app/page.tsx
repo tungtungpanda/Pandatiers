@@ -555,18 +555,17 @@ const DEMI_TEXT_STYLE = {
   color: "transparent",
 } as const;
 
-/* ---- Special MT2 look: Mr_FlapAhh00 in DiaSMP ---- */
-// active MT2 = #0096C7 background, retired MT2 ("RMT2") = #0096C7 text color, no text outline
-const FLAP_PLAYER = "mr_flapahh00";
-const FLAP_MODE = "diasmp";
-const FLAP_COLOR = "#0096C7";
-function isFlapMT2(owner: string | undefined, mode: string, tier: Tier): boolean {
-  return (
-    tier === "MT2" &&
-    mode === FLAP_MODE &&
-    !!owner &&
-    owner.toLowerCase() === FLAP_PLAYER
-  );
+/* ---- Special tier colors (no text outline) ---- */
+// active tier = this color as the background, retired tier ("R" + tier) = this color as the text color
+const SPECIAL_TIERS: { player: string; mode: string; tier: Tier; color: string }[] = [
+  { player: "mr_flapahh00", mode: "diasmp", tier: "MT2", color: "#0096C7" },
+  { player: "snuuuy", mode: "pot", tier: "LT2", color: "#9D00FF" },
+];
+// the special color for this player's tier in this mode, or undefined if none applies
+function specialColor(owner: string | undefined, mode: string, tier: Tier): string | undefined {
+  if (!owner) return undefined;
+  const o = owner.toLowerCase();
+  return SPECIAL_TIERS.find((s) => s.player === o && s.mode === mode && s.tier === tier)?.color;
 }
 
 // how many players are shown per page in the overall list
@@ -1087,7 +1086,7 @@ export default function Page() {
     const c = SUB_PILL[tier] ?? { bg: "#3a3a46", text: "#c9c9d6" };
     const demi = isDemiHT1(owner, m, tier, retired);
     const demiR = isDemiRHT1(owner, m, tier, retired);
-    const flap = isFlapMT2(owner, m, tier);
+    const special = specialColor(owner, m, tier);
     return (
       <div
         className="stier"
@@ -1104,13 +1103,13 @@ export default function Page() {
             retired
               ? demiR
                 ? DEMI_TEXT_STYLE
-                : flap
-                ? { color: FLAP_COLOR }
+                : special
+                ? { color: special }
                 : { color: c.bg }
               : demi
               ? DEMI_STYLE
-              : flap
-              ? { background: FLAP_COLOR, color: c.text }
+              : special
+              ? { background: special, color: c.text }
               : { background: c.bg, color: c.text }
           }
         >
@@ -1508,8 +1507,8 @@ export default function Page() {
                           ? undefined
                           : isDemiHT1(p.name, mode, tier, retired)
                           ? { backgroundImage: DEMI_FLAG, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" }
-                          : isFlapMT2(p.name, mode, tier)
-                          ? { background: FLAP_COLOR }
+                          : specialColor(p.name, mode, tier)
+                          ? { background: specialColor(p.name, mode, tier) }
                           : { background: KIT_ROW[tier] ?? "#3a69e0" }
                       }
                       onClick={() => setSelectedName(p.name)}
@@ -1526,8 +1525,8 @@ export default function Page() {
                             ? { WebkitTextStroke: `5px ${DEMI_OUTLINE}`, paintOrder: "stroke fill" }
                             : isDemiRHT1(p.name, mode, tier, retired)
                             ? DEMI_TEXT_STYLE
-                            : retired && isFlapMT2(p.name, mode, tier)
-                            ? { color: FLAP_COLOR }
+                            : retired && specialColor(p.name, mode, tier)
+                            ? { color: specialColor(p.name, mode, tier) }
                             : undefined
                         }
                       >
