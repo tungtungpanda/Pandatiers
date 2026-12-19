@@ -2614,17 +2614,17 @@ const css = `
   }
   /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
   .clk .tier { container-type: inline-size; gap: 0; }
-  .clk .tiers-box .tier { width: 64px; flex: 0 0 64px; }
+  .clk .tiers-box .tier { width: 72px; flex: 0 0 72px; }
   .clk .tier-icon {
-    width: min(84cqw, 54px); height: auto; aspect-ratio: 1;
-    border-width: max(2px, calc(min(84cqw, 54px) * .065));
+    width: min(90cqw, 64px); height: auto; aspect-ratio: 1;
+    border-width: max(2px, calc(min(90cqw, 64px) * .065));
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(84cqw, 54px) * 1.125); min-width: 0; height: calc(min(84cqw, 54px) * .66);
-    margin-top: calc(min(84cqw, 54px) * -.03); padding: 0;
+    width: calc(min(90cqw, 64px) * 1.08); min-width: 0; height: calc(min(90cqw, 64px) * .66);
+    margin-top: calc(min(90cqw, 64px) * -.03); padding: 0;
     display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(84cqw, 54px) * .35); line-height: 1; font-weight: 800 !important;
+    font-size: calc(min(90cqw, 64px) * .4); line-height: 1; font-weight: 600 !important;
   }
 
   /* responsive */
