@@ -578,16 +578,21 @@ function specialColor(owner: string | undefined, mode: string, tier: Tier): stri
 const ALL_TIME: { name: string; uuid: string; ranks: Record<ModeId, number> }[] = [
   { name: "DJBruhdy", uuid: "", ranks: { axe: 1 } },
   { name: "PandaxLIVE", uuid: "", ranks: { manhunt: 1, uhc: 1, shieldlessuhc: 1, axe: 2, smp: 2, diasmp: 3 } },
-  { name: "FlushT1ves", uuid: "", ranks: { diasmp: 1, cart: 1 } },
+  { name: "FlushT1ves", uuid: "", ranks: { diasmp: 1, cart: 1, uhc: 2 } },
   { name: "FestiveCeecee", uuid: "", ranks: { diasmp: 2, smp: 1 } },
-  { name: "MewDewTV", uuid: "", ranks: { sword: 1, pot: 1, speed: 1 } },
+  { name: "MewDewYT", uuid: "", ranks: { sword: 1, pot: 1, speed: 1 } },
   { name: "Myromyy", uuid: "", ranks: { sword: 2, pot: 2, speed: 2 } },
   { name: "KATIE_MAY", uuid: "", ranks: { nethpot: 1 } },
   { name: "firewcrk", uuid: "", ranks: { mace: 1, nethpot: 2 } },
   { name: "mommyblabar", uuid: "", ranks: { sword: 3 } },
-  { name: "GamerBlake", uuid: "", ranks: { cart: 2 } },
+  { name: "GamerBlake5", uuid: "", ranks: { cart: 2 } },
   { name: "Cobix_", uuid: "", ranks: { ogv: 1 } },
   { name: "Andorinn", uuid: "", ranks: { axe: 3 } },
+  { name: "FazMC", uuid: "", ranks: { uhc: 3 } },
+  { name: "DavidSierra117", uuid: "", ranks: { uhc: 4 } },
+  { name: "Lananastor", uuid: "", ranks: { mace: 2 } },
+  { name: "oReplify", uuid: "", ranks: { mace: 3 } },
+  { name: "N1ght_veil", uuid: "", ranks: { mace: 4 } },
 ];
 const normUuid = (u?: string) => (u ?? "").replace(/-/g, "").toLowerCase();
 // the all-time rank of this player in this mode, or undefined
@@ -1166,10 +1171,15 @@ export default function Page() {
             if (retired && !showRetired) return []; // hide retired unless the toggle is on
             return [{ p, tier, retired }];
           })
-          .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || totalPoints(b.p) - totalPoints(a.p));
+          .sort((a, b) => {
+            // All-Time Tiers on: inside the same tier, #1 comes before #2, #3, #4..., then everyone else
+            const ra = allTime ? allTimeRank(a.p.name, a.p.uuid, mode) ?? 999 : 999;
+            const rb = allTime ? allTimeRank(b.p.name, b.p.uuid, mode) ?? 999 : 999;
+            return tierRank(a.tier) - tierRank(b.tier) || ra - rb || totalPoints(b.p) - totalPoints(a.p);
+          });
         return { n, items };
       }),
-    [mode, players, showRetired]
+    [mode, players, showRetired, allTime]
   );
 
   const rows = useMemo(() => {
