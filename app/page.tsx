@@ -2595,7 +2595,7 @@ const css = `
   @media (min-width: 1101px) {
     .cl { overflow-x: visible; --cl-rank: clamp(176px, 14vw, 255px); --cl-name-fs: clamp(22px, 1.9vw, 32px); }
     .cl .head, .cl .row {
-      grid-template-columns: var(--cl-rank) calc(var(--cl-name-fs) * 12.6) 104px minmax(0, 1fr);
+      grid-template-columns: var(--cl-rank) calc(var(--cl-name-fs) * 12) 104px minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
@@ -2623,7 +2623,7 @@ const css = `
     .cl .region { width: 60px; height: 60px; font-size: 30px; border-radius: 12px; }
     .cl .tiers {
       display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 76px));
-      gap: 10px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 18px;
+      gap: 10px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 10px;
     }
     .cl .tier { width: 100%; flex: none; }
   }
@@ -2634,7 +2634,7 @@ const css = `
   /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
   .clk .tier { container-type: inline-size; gap: 0; }
   /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
-  .page.clk { width: 100%; max-width: none; align-self: stretch; margin: 0; padding-left: 24px; padding-right: 24px; }
+  .page.clk { width: 100%; max-width: 1900px; align-self: center; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
   .clk .tiers-box .tier { width: 72px; flex: 0 0 72px; }
   .clk .tier-icon {
     width: min(94cqw, 64px); height: auto; aspect-ratio: 1;
