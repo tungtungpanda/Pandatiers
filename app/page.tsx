@@ -2622,30 +2622,30 @@ const css = `
     }
     .cl .region { width: 60px; height: 60px; font-size: 30px; border-radius: 12px; }
     .cl .tiers {
-      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 1fr));
-      gap: 10px 4px; justify-items: center; align-items: center; padding: 14px 18px;
+      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 76px));
+      gap: 10px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 18px;
     }
     .cl .tier { width: 100%; flex: none; }
   }
   /* wide screens: every tier on one single line */
   @media (min-width: 1500px) {
-    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 1fr)); gap: 0 4px; }
+    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 76px)); gap: 0 4px; }
   }
   /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
   .clk .tier { container-type: inline-size; gap: 0; }
   /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
   .page.clk { width: 100%; max-width: none; align-self: stretch; margin: 0; padding-left: 24px; padding-right: 24px; }
-  .clk .tiers-box .tier { width: 80px; flex: 0 0 80px; }
+  .clk .tiers-box .tier { width: 72px; flex: 0 0 72px; }
   .clk .tier-icon {
-    width: min(94cqw, 96px); height: auto; aspect-ratio: 1;
-    border-width: max(2px, calc(min(94cqw, 96px) * .065));
+    width: min(94cqw, 64px); height: auto; aspect-ratio: 1;
+    border-width: max(2px, calc(min(94cqw, 64px) * .065));
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(94cqw, 96px) * 1.08); min-width: 0; height: calc(min(94cqw, 96px) * .66);
-    margin-top: calc(min(94cqw, 96px) * -.03); padding: 0;
+    width: calc(min(94cqw, 64px) * 1.08); min-width: 0; height: calc(min(94cqw, 64px) * .66);
+    margin-top: calc(min(94cqw, 64px) * -.03); padding: 0;
     display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(94cqw, 96px) * .4); line-height: 1; font-weight: 600 !important;
+    font-size: calc(min(94cqw, 64px) * .4); line-height: 1; font-weight: 600 !important;
   }
 
   /* responsive */
