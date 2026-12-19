@@ -1687,7 +1687,7 @@ export default function Page() {
 
                 <div
                   className="tiers"
-                  style={section === "rankings" ? ({ "--tcols": modes.length - 1 } as CSSProperties) : undefined}
+                  style={section === "rankings" ? ({ "--tcols": modes.length - 1, "--tcols-narrow": Math.min(8, modes.length - 1) } as CSSProperties) : undefined}
                 >
                   {slots.map(renderTierSlot)}
                 </div>
@@ -2583,34 +2583,43 @@ const css = `
 
   /* Rankings > Classic Design: the original rows, fluid so every tier fits without a side scroll */
   @media (min-width: 1101px) {
-    .cl { overflow-x: visible; }
+    .cl { overflow-x: visible; --cl-rank: clamp(176px, 14vw, 255px); }
     .cl .head, .cl .row {
-      grid-template-columns: 262px minmax(200px, 330px) 116px minmax(0, 1fr);
+      grid-template-columns: var(--cl-rank) minmax(150px, 230px) 104px minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
     .cl .head .c-rank { padding-left: 24px; }
     .cl .row { padding: 0; min-height: 124px; border-radius: 18px; overflow: hidden; }
     .cl .rank {
-      width: 255px; height: 90px; margin: 6px 0 0; border-radius: 0;
+      width: var(--cl-rank); height: 90px; margin: 6px 0 0; border-radius: 0;
       clip-path: polygon(0 0, 100% 0, 87% 100%, 0 100%);
     }
-    .cl .rank-num { left: 20px; font-size: 46px; }
-    .cl .rank-skin { right: 40px; top: 0; height: 100px; }
+    .cl .rank-num { left: 18px; font-size: clamp(36px, 3vw, 46px); }
+    .cl .rank-skin { right: 24%; top: 0; height: 100px; }
     .cl .who { padding-left: 14px; }
-    .cl .who h3 { font-size: 34px; font-weight: 700; }
-    .cl .who p { font-size: 25px; font-weight: 400; gap: 8px; margin-top: 4px; }
-    .cl .who p svg { width: 29px; height: 29px; flex: 0 0 auto; }
+    .cl .who { min-width: 0; }
+    .cl .who h3 {
+      font-size: clamp(24px, 2.2vw, 34px); font-weight: 700; max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cl .who p { display: block; font-size: clamp(15px, 1.5vw, 25px); font-weight: 400; line-height: 1.25; margin-top: 4px; }
+    .cl .who p svg { display: inline-block; vertical-align: middle; width: 1.15em; height: 1.15em; margin-right: 6px; }
+    .cl .who p .pts { display: inline-block; white-space: nowrap; }
     .cl .region-cell {
       align-self: stretch; align-items: center; background: #0c111f;
       border-left: 1px solid #161d33; border-right: 1px solid #161d33;
     }
-    .cl .region { width: 64px; height: 64px; font-size: 32px; border-radius: 12px; }
+    .cl .region { width: 60px; height: 60px; font-size: 30px; border-radius: 12px; }
     .cl .tiers {
-      display: grid; grid-template-columns: repeat(var(--tcols, 8), minmax(0, 1fr));
-      gap: 0 4px; justify-items: center; align-items: center; padding: 14px 18px;
+      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 1fr));
+      gap: 10px 4px; justify-items: center; align-items: center; padding: 14px 18px;
     }
     .cl .tier { width: 100%; flex: none; }
+  }
+  /* wide screens: every tier on one single line */
+  @media (min-width: 1520px) {
+    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 1fr)); gap: 0 4px; }
   }
   /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
   .clk .tier { container-type: inline-size; gap: 0; }
