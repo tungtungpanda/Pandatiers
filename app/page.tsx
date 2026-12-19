@@ -594,6 +594,9 @@ const ALL_TIME: { name: string; uuid: string; ranks: Record<ModeId, number> }[] 
   { name: "oReplify", uuid: "", ranks: { mace: 3 } },
   { name: "N1ght_veil", uuid: "", ranks: { mace: 4 } },
   { name: "sivonXI", uuid: "", ranks: { mace: 5 } },
+  { name: "ColourfulNebula", uuid: "", ranks: { shieldlessuhc: 10 } },
+  { name: "DARKNIGHT7722", uuid: "", ranks: { shieldlessuhc: 11 } },
+  { name: "_geo___19", uuid: "", ranks: { spear: 2 } },
 ];
 const normUuid = (u?: string) => (u ?? "").replace(/-/g, "").toLowerCase();
 // the all-time rank of this player in this mode, or undefined
@@ -1034,21 +1037,24 @@ export default function Page() {
   function buildSlots(p: Player): TierEntry[] {
     const dir = HIGHEST_TIER_ON_RIGHT ? -1 : 1;
     const byTier = (a: TierEntry, b: TierEntry) => dir * (tierRank(a[1]) - tierRank(b[1]));
-    // All-Time Tiers on (SubTiers look): tiers that have an all-time rank come first, #1, then #2, #3...
+    // All-Time Tiers on (SubTiers look): tiers that have an all-time rank go first in their own part
+    // (#1, then #2, #3...). A ranked tier that is retired stays in the retired part.
     const atRankOf = (e: TierEntry) => (allTime && isSub ? allTimeRank(p.name, p.uuid, e[0]) : undefined);
-    const ranked = p.tiers
-      .filter((e) => atRankOf(e))
-      .sort((a, b) => atRankOf(a)! - atRankOf(b)! || byTier(a, b));
+    const isRet = (e: TierEntry) => isRetired(e[1], e[2]);
+    const byRank = (list: TierEntry[]) =>
+      list.filter((e) => atRankOf(e)).sort((a, b) => atRankOf(a)! - atRankOf(b)! || byTier(a, b));
+    const rankedActive = byRank(p.tiers.filter((e) => !isRet(e)));
+    const rankedRetired = byRank(p.tiers.filter(isRet));
     const unrankedTiers = p.tiers.filter((e) => !atRankOf(e));
-    const active = unrankedTiers.filter((e) => !isRetired(e[1], e[2])).sort(byTier);
-    const retiredList = unrankedTiers.filter((e) => isRetired(e[1], e[2])).sort(byTier);
+    const active = unrankedTiers.filter((e) => !isRet(e)).sort(byTier);
+    const retiredList = unrankedTiers.filter(isRet).sort(byTier);
     const empties: TierEntry[] = Array.from(
       { length: Math.max(0, modes.length - 1 - p.tiers.length) }, // one slot per mode
       () => ["overall", ""] as TierEntry
     );
     return HIGHEST_TIER_ON_RIGHT
-      ? [...empties, ...active, ...retiredList, ...[...ranked].reverse()]
-      : [...ranked, ...active, ...retiredList, ...empties];
+      ? [...empties, ...active, ...[...rankedActive].reverse(), ...retiredList, ...[...rankedRetired].reverse()]
+      : [...rankedActive, ...active, ...rankedRetired, ...retiredList, ...empties];
   }
 
   function renderTierSlot([m, tier, opts]: TierEntry, idx: number) {
