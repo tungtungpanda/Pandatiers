@@ -487,10 +487,20 @@ const CL_TIER3: Record<string, { ring: string; bg: string; text: string }> = {
   MT3: { ring: "#5e3d28", bg: "#62412a", text: "#de8d4c" },
   LT3: { ring: "#563520", bg: "#5a3920", text: "#c67c43" },
 };
+// active tier 1 (gold) and tier 2 (silver): full color ring + pill + bright text (retired ones stay dark)
+const CL_TIER12: Record<string, { ring: string; bg: string; text: string }> = {
+  HT1: { ring: "#7a652b", bg: "#7a6628", text: "#f5cb52" },
+  MT1: { ring: "#6f5c28", bg: "#6e5c26", text: "#eec24c" },
+  LT1: { ring: "#645424", bg: "#665626", text: "#e6bc4b" },
+  HT2: { ring: "#6c7483", bg: "#6d7586", text: "#e3e8f5" },
+  MT2: { ring: "#636a78", bg: "#656c7b", text: "#d3d9e8" },
+  LT2: { ring: "#5a6170", bg: "#5e6573", text: "#c8cedb" },
+};
 function classicColors(tier: Tier, retired: boolean) {
   if (retired) return slotColors(tier, true);
   const n = parseInt(tier.slice(2), 10);
   const text = TIER_TEXT[tier] ?? tierColor(tier);
+  if (n === 1 || n === 2) return CL_TIER12[tier] ?? { ring: CL_RING, bg: CL_PILL, text };
   if (n === 3) return CL_TIER3[tier] ?? slotColors(tier, false);
   if (n === 4) return { ring: CL_RING, bg: "#2b2c3f", text: "#8d7cae" };
   if (n === 5) return { ring: CL_RING, bg: TIER_BG[tier] ?? "#2b2c3d", text };
@@ -2583,9 +2593,9 @@ const css = `
 
   /* Rankings > Classic Design: the original rows, fluid so every tier fits without a side scroll */
   @media (min-width: 1101px) {
-    .cl { overflow-x: visible; --cl-rank: clamp(176px, 14vw, 255px); }
+    .cl { overflow-x: visible; --cl-rank: clamp(176px, 14vw, 255px); --cl-name-fs: clamp(22px, 1.9vw, 32px); }
     .cl .head, .cl .row {
-      grid-template-columns: var(--cl-rank) minmax(150px, 230px) 104px minmax(0, 1fr);
+      grid-template-columns: var(--cl-rank) calc(var(--cl-name-fs) * 9.8) 104px minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
@@ -2600,8 +2610,8 @@ const css = `
     .cl .who { padding-left: 14px; }
     .cl .who { min-width: 0; }
     .cl .who h3 {
-      font-size: clamp(24px, 2.2vw, 34px); font-weight: 700; max-width: 100%;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: var(--cl-name-fs); font-weight: 700; max-width: 100%;
+      overflow: visible; white-space: nowrap;
     }
     .cl .who p { display: block; font-size: clamp(15px, 1.5vw, 25px); font-weight: 400; line-height: 1.25; margin-top: 4px; }
     .cl .who p svg { display: inline-block; vertical-align: middle; width: 1.15em; height: 1.15em; margin-right: 6px; }
@@ -2618,22 +2628,22 @@ const css = `
     .cl .tier { width: 100%; flex: none; }
   }
   /* wide screens: every tier on one single line */
-  @media (min-width: 1520px) {
+  @media (min-width: 1600px) {
     .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 1fr)); gap: 0 4px; }
   }
   /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
   .clk .tier { container-type: inline-size; gap: 0; }
   .clk .tiers-box .tier { width: 72px; flex: 0 0 72px; }
   .clk .tier-icon {
-    width: min(90cqw, 64px); height: auto; aspect-ratio: 1;
-    border-width: max(2px, calc(min(90cqw, 64px) * .065));
+    width: min(94cqw, 72px); height: auto; aspect-ratio: 1;
+    border-width: max(2px, calc(min(94cqw, 72px) * .065));
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(90cqw, 64px) * 1.08); min-width: 0; height: calc(min(90cqw, 64px) * .66);
-    margin-top: calc(min(90cqw, 64px) * -.03); padding: 0;
+    width: calc(min(94cqw, 72px) * 1.08); min-width: 0; height: calc(min(94cqw, 72px) * .66);
+    margin-top: calc(min(94cqw, 72px) * -.03); padding: 0;
     display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(90cqw, 64px) * .4); line-height: 1; font-weight: 600 !important;
+    font-size: calc(min(94cqw, 72px) * .4); line-height: 1; font-weight: 600 !important;
   }
 
   /* responsive */
