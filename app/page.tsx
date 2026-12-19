@@ -479,6 +479,24 @@ function tierWeight(tier: Tier): number {
   return 700;
 }
 
+/* ---- Classic Design tier look (round icon with a ring, wide pill under it) ---- */
+const CL_RING = "#1d2434"; // dark ring (tiers 1, 2, 4, 5)
+const CL_PILL = "#1d2332"; // dark pill (tiers 1 and 2: only the text is colored)
+const CL_TIER3: Record<string, { ring: string; bg: string; text: string }> = {
+  HT3: { ring: "#6b4a35", bg: "#6d4a33", text: "#ff9f5a" },
+  MT3: { ring: "#5e3d28", bg: "#62412a", text: "#de8d4c" },
+  LT3: { ring: "#563520", bg: "#5a3920", text: "#c67c43" },
+};
+function classicColors(tier: Tier, retired: boolean) {
+  if (retired) return slotColors(tier, true);
+  const n = parseInt(tier.slice(2), 10);
+  const text = TIER_TEXT[tier] ?? tierColor(tier);
+  if (n === 3) return CL_TIER3[tier] ?? slotColors(tier, false);
+  if (n === 4) return { ring: CL_RING, bg: "#2b2c3f", text: "#8d7cae" };
+  if (n === 5) return { ring: CL_RING, bg: TIER_BG[tier] ?? "#2b2c3d", text };
+  return { ring: CL_RING, bg: CL_PILL, text };
+}
+
 /* ---- SubTiers look (Rankings > Sub Tiers) ---- */
 const SUB_TIER_COLS = 4; // tier capsules per line: 7 sub modes = 4 + 3
 const SUB_RANK_COLOR = ["#f6b12d", "#b9b9b9", "#e08a50"]; // #1 gold, #2 silver, #3 bronze
@@ -770,6 +788,7 @@ export default function Page() {
   const [classic, setClassic] = useState(false); // "Classic Design" button: Rankings use the original rows (rank banner, round tier icons + pills) instead of the SubTiers look
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
+  const classicLook = section === "rankings" && classic; // Classic Design on the Rankings page
   const isSub = section === "rankings" && !classic; // the SubTiers look is used for all of Rankings (Both, Main Tiers, Sub Tiers) unless Classic Design is on
   const tierTitle = (name: string) => (tierFilter === "sub" ? subTitle(name) : name); // "Combat X" stays on Main Tiers
   const tierCols = tierFilter === "main" ? 4 : tierFilter === "both" ? 8 : SUB_TIER_COLS; // capsules per line: 15 kits = 8 + 7, 8 main kits = 4x2, 7 sub kits = 4 + 3
@@ -1070,7 +1089,7 @@ export default function Page() {
       );
     }
     const retired = isRetired(tier, opts);
-    const c = slotColors(tier, retired);
+    const c = classicLook ? classicColors(tier, retired) : slotColors(tier, retired);
     return (
       <div
         className="tier"
@@ -1233,7 +1252,7 @@ export default function Page() {
       : "No players found.";
 
   return (
-    <main className={`page ${geist.className}`}>
+    <main className={`page ${geist.className} ${classicLook ? "clk" : ""}`}>
       <style>{css}</style>
 
       {/* ---------- NAVBAR ---------- */}
@@ -1668,7 +1687,7 @@ export default function Page() {
 
                 <div
                   className="tiers"
-                  style={section === "rankings" ? ({ "--tcols": tierFilter === "sub" ? 7 : 8 } as CSSProperties) : undefined}
+                  style={section === "rankings" ? ({ "--tcols": modes.length - 1 } as CSSProperties) : undefined}
                 >
                   {slots.map(renderTierSlot)}
                 </div>
@@ -2566,7 +2585,7 @@ const css = `
   @media (min-width: 1101px) {
     .cl { overflow-x: visible; }
     .cl .head, .cl .row {
-      grid-template-columns: 262px minmax(180px, 1fr) 116px minmax(0, 700px);
+      grid-template-columns: 262px minmax(200px, 330px) 116px minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
@@ -2589,11 +2608,23 @@ const css = `
     .cl .region { width: 64px; height: 64px; font-size: 32px; border-radius: 12px; }
     .cl .tiers {
       display: grid; grid-template-columns: repeat(var(--tcols, 8), minmax(0, 1fr));
-      gap: 12px 6px; justify-items: center; padding: 14px 22px;
+      gap: 0 4px; justify-items: center; align-items: center; padding: 14px 18px;
     }
-    .cl .tier { width: 100%; flex: none; gap: 6px; }
-    .cl .tier-icon { width: 50px; height: 50px; }
-    .cl .tier-pill { min-width: 56px; font-size: 22px; padding: 2px 8px; }
+    .cl .tier { width: 100%; flex: none; }
+  }
+  /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
+  .clk .tier { container-type: inline-size; gap: 0; }
+  .clk .tiers-box .tier { width: 64px; flex: 0 0 64px; }
+  .clk .tier-icon {
+    width: min(84cqw, 54px); height: auto; aspect-ratio: 1;
+    border-width: max(2px, calc(min(84cqw, 54px) * .065));
+  }
+  .clk .tier-icon img { width: 56%; height: 56%; }
+  .clk .tier-pill {
+    width: calc(min(84cqw, 54px) * 1.125); min-width: 0; height: calc(min(84cqw, 54px) * .66);
+    margin-top: calc(min(84cqw, 54px) * -.03); padding: 0;
+    display: grid; place-items: center; border-radius: 999px;
+    font-size: calc(min(84cqw, 54px) * .35); line-height: 1; font-weight: 800 !important;
   }
 
   /* responsive */
