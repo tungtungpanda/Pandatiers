@@ -767,9 +767,10 @@ export default function Page() {
     return activeOn ? all.filter((p) => p.tiers.length > 0) : all; // players with only retired tiers disappear
   }, [rank.players, mccAll, activeOn]);
 
+  const [classic, setClassic] = useState(false); // "Classic Design" button: Rankings use the original rows (rank banner, round tier icons + pills) instead of the SubTiers look
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
-  const isSub = section === "rankings"; // the SubTiers look is used for all of Rankings: Both, Main Tiers and Sub Tiers
+  const isSub = section === "rankings" && !classic; // the SubTiers look is used for all of Rankings (Both, Main Tiers, Sub Tiers) unless Classic Design is on
   const tierTitle = (name: string) => (tierFilter === "sub" ? subTitle(name) : name); // "Combat X" stays on Main Tiers
   const tierCols = tierFilter === "main" ? 4 : tierFilter === "both" ? 8 : SUB_TIER_COLS; // capsules per line: 15 kits = 8 + 7, 8 main kits = 4x2, 7 sub kits = 4 + 3
   const rankFiltered = useMemo(() => {
@@ -1420,6 +1421,15 @@ export default function Page() {
         </button>
         {section === "rankings" && (
           <button
+            className={`retired-btn classic-btn ${classic ? "on" : ""}`}
+            onClick={() => setClassic((v) => !v)}
+            aria-pressed={classic}
+          >
+            <span className="retired-dot" /> Classic Design
+          </button>
+        )}
+        {section === "rankings" && !classic && (
+          <button
             className={`retired-btn alltime-btn ${allTime ? "on" : ""}`}
             onClick={() => setAllTime((v) => !v)}
             aria-pressed={allTime}
@@ -1640,7 +1650,11 @@ export default function Page() {
                 <div className="who">
                   <h3>{p.name}</h3>
                   <p>
-                    <span className="gem" style={{ color: t.color }}>◆</span>
+                    {section === "rankings" ? (
+                      <RankGem color={t.color} />
+                    ) : (
+                      <span className="gem" style={{ color: t.color }}>◆</span>
+                    )}
                     <span className="rank-title">{t.name}</span>{" "}
                     <span className="pts">({totalPoints(p)} points)</span>
                   </p>
@@ -1955,6 +1969,8 @@ const css = `
   .retired-btn.on .retired-dot { background: #a78bfa; border-color: #a78bfa; }
   .retired-btn.active-btn.on { background: #14301f; color: #7ff0a8; border-color: #3ccf7a; }
   .retired-btn.active-btn.on .retired-dot { background: #3ccf7a; border-color: #3ccf7a; }
+  .retired-btn.classic-btn.on { background: #14233f; color: #8fb8ff; border-color: #4a86ee; }
+  .retired-btn.classic-btn.on .retired-dot { background: #4a86ee; border-color: #4a86ee; }
   .retired-btn.alltime-btn.on { background: #3a2b0c; color: #f5c25a; border-color: #f5b942; }
   .retired-btn.alltime-btn.on .retired-dot { background: #f5b942; border-color: #f5b942; }
   .server { display: flex; align-items: center; gap: 10px; }
