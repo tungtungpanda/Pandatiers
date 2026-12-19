@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Geist } from "next/font/google";
 
 const geist = Geist({ subsets: ["latin"] });
@@ -1617,7 +1617,7 @@ export default function Page() {
           </div>
         </div>
         ) : mode === "overall" ? (
-        <div className="scroll" key={`overall-${section}-${tierFilter}-${safePage}`}>
+        <div className={`scroll ${section === "rankings" ? "cl" : ""}`} key={`overall-${section}-${tierFilter}-${safePage}`}>
         <div className="head">
           <span className="c-rank">#</span>
           <span className="c-player">PLAYER</span>
@@ -1629,9 +1629,11 @@ export default function Page() {
           {pageRows.map((p) => {
             const rank = rankOf.get(p.name) ?? 0;
             const unranked = p.tiers.length === 0;
-            const banner = unranked
-              ? { bg: "#1a2236", text: "#fff" }
-              : BANNERS[rank - 1] ?? { bg: "#1a2236", text: "#fff" };
+            const darkBanner = {
+              bg: section === "rankings" ? "linear-gradient(135deg,#171e31 0%,#171e31 55%,#1d2740 55%)" : "#1a2236",
+              text: "#fff",
+            };
+            const banner = unranked ? darkBanner : BANNERS[rank - 1] ?? darkBanner;
             const t = unranked ? { name: "Unranked", color: "#55607d" } : title(totalPoints(p));
             const slots = buildSlots(p);
 
@@ -1664,7 +1666,10 @@ export default function Page() {
                   <span className={`region ${p.region}`}>{p.region}</span>
                 </div>
 
-                <div className="tiers">
+                <div
+                  className="tiers"
+                  style={section === "rankings" ? ({ "--tcols": tierFilter === "sub" ? 7 : 8 } as CSSProperties) : undefined}
+                >
                   {slots.map(renderTierSlot)}
                 </div>
               </article>
@@ -2555,6 +2560,40 @@ const css = `
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+
+  /* Rankings > Classic Design: the original rows, fluid so every tier fits without a side scroll */
+  @media (min-width: 1101px) {
+    .cl { overflow-x: visible; }
+    .cl .head, .cl .row {
+      grid-template-columns: 262px minmax(180px, 1fr) 116px minmax(0, 700px);
+      min-width: 0;
+    }
+    .cl .head { padding: 0; }
+    .cl .head .c-rank { padding-left: 24px; }
+    .cl .row { padding: 0; min-height: 124px; border-radius: 18px; overflow: hidden; }
+    .cl .rank {
+      width: 255px; height: 90px; margin: 6px 0 0; border-radius: 0;
+      clip-path: polygon(0 0, 100% 0, 87% 100%, 0 100%);
+    }
+    .cl .rank-num { left: 20px; font-size: 46px; }
+    .cl .rank-skin { right: 40px; top: 0; height: 100px; }
+    .cl .who { padding-left: 14px; }
+    .cl .who h3 { font-size: 34px; font-weight: 700; }
+    .cl .who p { font-size: 25px; font-weight: 400; gap: 8px; margin-top: 4px; }
+    .cl .who p svg { width: 29px; height: 29px; flex: 0 0 auto; }
+    .cl .region-cell {
+      align-self: stretch; align-items: center; background: #0c111f;
+      border-left: 1px solid #161d33; border-right: 1px solid #161d33;
+    }
+    .cl .region { width: 64px; height: 64px; font-size: 32px; border-radius: 12px; }
+    .cl .tiers {
+      display: grid; grid-template-columns: repeat(var(--tcols, 8), minmax(0, 1fr));
+      gap: 12px 6px; justify-items: center; padding: 14px 22px;
+    }
+    .cl .tier { width: 100%; flex: none; gap: 6px; }
+    .cl .tier-icon { width: 50px; height: 50px; }
+    .cl .tier-pill { min-width: 56px; font-size: 22px; padding: 2px 8px; }
   }
 
   /* responsive */
