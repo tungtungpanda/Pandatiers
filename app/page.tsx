@@ -2633,18 +2633,19 @@ const css = `
   }
   /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
   .clk .tier { container-type: inline-size; gap: 0; }
-  .page.clk { max-width: none; padding-left: 24px; padding-right: 24px; } /* Classic Design: cards stretch across the whole window */
+  /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
+  .page.clk { width: 100%; max-width: none; align-self: stretch; margin: 0; padding-left: 24px; padding-right: 24px; }
   .clk .tiers-box .tier { width: 80px; flex: 0 0 80px; }
   .clk .tier-icon {
-    width: min(94cqw, 80px); height: auto; aspect-ratio: 1;
-    border-width: max(2px, calc(min(94cqw, 80px) * .065));
+    width: min(94cqw, 96px); height: auto; aspect-ratio: 1;
+    border-width: max(2px, calc(min(94cqw, 96px) * .065));
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(94cqw, 80px) * 1.08); min-width: 0; height: calc(min(94cqw, 80px) * .66);
-    margin-top: calc(min(94cqw, 80px) * -.03); padding: 0;
+    width: calc(min(94cqw, 96px) * 1.08); min-width: 0; height: calc(min(94cqw, 96px) * .66);
+    margin-top: calc(min(94cqw, 96px) * -.03); padding: 0;
     display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(94cqw, 80px) * .4); line-height: 1; font-weight: 600 !important;
+    font-size: calc(min(94cqw, 96px) * .4); line-height: 1; font-weight: 600 !important;
   }
 
   /* responsive */
