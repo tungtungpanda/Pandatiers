@@ -169,6 +169,7 @@ type TierEntry = [ModeId, Tier, TierOpts?];
 type Player = {
   name: string;
   region: string; // EU, NA, AS, SA, AU, AF, ME ...
+  uuid?: string; // Minecraft UUID (optional, send it from /api/players so All-Time ranks survive name changes)
   skin?: string; // Minecraft name used for the skin images (defaults to name)
   // [mode, tier, options?]
   //   ["vanilla", "HT4", { peak: "LT3" }]   -> shows HT4, tooltip "Peak LT3" (peak points count)
@@ -568,6 +569,36 @@ function specialColor(owner: string | undefined, mode: string, tier: Tier): stri
   return SPECIAL_TIERS.find((s) => s.player === o && s.mode === mode && s.tier === tier)?.color;
 }
 
+/* ---- All-Time Tiers ---- */
+// When the "All-Time Tiers" button is on, these players' tiers in these modes show their
+// all-time rank (#1, #2, #3) instead of the tier text.
+// Players are matched by UUID (so a name change doesn't break it); if a UUID is empty or the
+// API doesn't send one for that player, the name is used instead.
+// Fill each uuid with the player's Minecraft UUID (with or without dashes).
+const ALL_TIME: { name: string; uuid: string; ranks: Record<ModeId, number> }[] = [
+  { name: "DJBruhdy", uuid: "", ranks: { axe: 1 } },
+  { name: "PandaxLIVE", uuid: "", ranks: { manhunt: 1, uhc: 1, shieldlessuhc: 1, axe: 2, smp: 2, diasmp: 3 } },
+  { name: "FlushT1ves", uuid: "", ranks: { diasmp: 1, cart: 1 } },
+  { name: "FestiveCeecee", uuid: "", ranks: { diasmp: 2, smp: 1 } },
+  { name: "MewDewTV", uuid: "", ranks: { sword: 1, pot: 1, speed: 1 } },
+  { name: "Myromyy", uuid: "", ranks: { sword: 2, pot: 2, speed: 2 } },
+  { name: "KATIE_MAY", uuid: "", ranks: { nethpot: 1 } },
+  { name: "firewcrk", uuid: "", ranks: { mace: 1, nethpot: 2 } },
+  { name: "mommyblabar", uuid: "", ranks: { sword: 3 } },
+  { name: "GamerBlake", uuid: "", ranks: { cart: 2 } },
+  { name: "Cobix_", uuid: "", ranks: { ogv: 1 } },
+  { name: "Andorinn", uuid: "", ranks: { axe: 3 } },
+];
+const normUuid = (u?: string) => (u ?? "").replace(/-/g, "").toLowerCase();
+// the all-time rank of this player in this mode, or undefined
+function allTimeRank(name: string | undefined, uuid: string | undefined, mode: string): number | undefined {
+  const id = normUuid(uuid);
+  const entry = ALL_TIME.find((e) =>
+    e.uuid && id ? normUuid(e.uuid) === id : !!name && e.name.toLowerCase() === name.toLowerCase()
+  );
+  return entry?.ranks[mode];
+}
+
 // how many players are shown per page in the overall list
 const PAGE_SIZE = 100;
 
@@ -848,6 +879,7 @@ export default function Page() {
     }
   }
   const [showRetired, setShowRetired] = useState(false); // kit tierlists: show retired players?
+  const [allTime, setAllTime] = useState(false); // "All-Time Tiers" button: some tiers show their all-time rank (#1, #2, #3)
   const [tip, setTip] = useState<{ x: number; y: number; title: string; points: number; sub?: string; style?: "sub" } | null>(null);
 
   function showTip(e: MouseEvent<HTMLDivElement>, tier: Tier, opts?: TierOpts) {
@@ -1073,7 +1105,7 @@ export default function Page() {
   }
 
   // SubTiers capsule: icon circle + colored tier pill (retired = "R" + tier, no fill)
-  function renderSubSlot([m, tier, opts]: TierEntry, idx: number, owner?: string) {
+  function renderSubSlot([m, tier, opts]: TierEntry, idx: number, owner?: string, uuid?: string) {
     if (!tier) {
       return (
         <div className="stier empty" key={idx}>
@@ -1087,6 +1119,7 @@ export default function Page() {
     const demi = isDemiHT1(owner, m, tier, retired);
     const demiR = isDemiRHT1(owner, m, tier, retired);
     const special = specialColor(owner, m, tier);
+    const atRank = allTime ? allTimeRank(owner, uuid, m) : undefined;
     return (
       <div
         className="stier"
@@ -1113,7 +1146,7 @@ export default function Page() {
               : { background: c.bg, color: c.text }
           }
         >
-          {retired ? `R${tier}` : tier}
+          {atRank ? `#${atRank}` : retired ? `R${tier}` : tier}
         </span>
       </div>
     );
@@ -1360,6 +1393,15 @@ export default function Page() {
         >
           <span className="retired-dot" /> Active list
         </button>
+        {section === "rankings" && (
+          <button
+            className={`retired-btn alltime-btn ${allTime ? "on" : ""}`}
+            onClick={() => setAllTime((v) => !v)}
+            aria-pressed={allTime}
+          >
+            <span className="retired-dot" /> All-Time Tiers
+          </button>
+        )}
         {mode !== "overall" && !activeOnly && (
           <button
             className={`retired-btn ${showRetired ? "on" : ""}`}
@@ -1467,7 +1509,7 @@ export default function Page() {
                   <div className="sbox" style={{ color: regionColor(p.region) }}>{p.region}</div>
                   <div className="sbox spts">{pts}</div>
                   <div className="stiers" style={tierFilter === "both" ? undefined : { gridTemplateColumns: `repeat(${tierCols}, 176px)` }}>
-                    {buildSlots(p).map((e, i) => renderSubSlot(e, i, p.name))}
+                    {buildSlots(p).map((e, i) => renderSubSlot(e, i, p.name, p.uuid))}
                   </div>
                 </article>
               );
@@ -1695,7 +1737,7 @@ export default function Page() {
                   <p className="smodal-region">
                     Region: {REGION_NAME[selected.region] ?? (selected.region || "Unknown")}
                   </p>
-                  <div className="smodal-tiers">{buildSlots(selected).map((e, i) => renderSubSlot(e, i, selected.name))}</div>
+                  <div className="smodal-tiers">{buildSlots(selected).map((e, i) => renderSubSlot(e, i, selected.name, selected.uuid))}</div>
                   <p className="smodal-hint">Tap or hover to see peak tiers</p>
                 </div>
               </div>
@@ -1888,6 +1930,8 @@ const css = `
   .retired-btn.on .retired-dot { background: #a78bfa; border-color: #a78bfa; }
   .retired-btn.active-btn.on { background: #14301f; color: #7ff0a8; border-color: #3ccf7a; }
   .retired-btn.active-btn.on .retired-dot { background: #3ccf7a; border-color: #3ccf7a; }
+  .retired-btn.alltime-btn.on { background: #3a2b0c; color: #f5c25a; border-color: #f5b942; }
+  .retired-btn.alltime-btn.on .retired-dot { background: #f5b942; border-color: #f5b942; }
   .server { display: flex; align-items: center; gap: 10px; }
   .server-logo {
     font-weight: 900; font-size: 13px; line-height: 1; text-align: center;
