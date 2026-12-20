@@ -606,7 +606,7 @@ function specialColor(owner: string | undefined, mode: string, tier: Tier): stri
 const ALL_TIME: { name: string; uuid: string; ranks: Record<ModeId, number> }[] = [
   { name: "DJBruhdy", uuid: "", ranks: { axe: 1 } },
   { name: "PandaxLIVE", uuid: "", ranks: { manhunt: 1, uhc: 1, shieldlessuhc: 1, axe: 2, smp: 2, diasmp: 3 } },
-  { name: "FlushT1ves", uuid: "", ranks: { diasmp: 1, cart: 1, uhc: 2, spear: 1 } },
+  { name: "FlushT1ves", uuid: "", ranks: { diasmp: 1, cart: 1, uhc: 2, spear: 1, sword: 20 } },
   { name: "FestiveCeecee", uuid: "", ranks: { diasmp: 2, smp: 1, sword: 5 } },
   { name: "MewDewYT", uuid: "", ranks: { sword: 2, pot: 1, speed: 1 } },
   { name: "Myromyy", uuid: "", ranks: { sword: 3, pot: 2, speed: 2 } },
@@ -627,6 +627,8 @@ const ALL_TIME: { name: string; uuid: string; ranks: Record<ModeId, number> }[] 
   { name: "_geo___19", uuid: "", ranks: { spear: 2 } },
   { name: "TheyBeHating", uuid: "", ranks: { sword: 1 } },
   { name: "THEGOATEDWAFFEL", uuid: "", ranks: { sword: 6 } },
+  { name: "SwiftedMC_", uuid: "", ranks: { sword: 21 } },
+  { name: "ItzReverse", uuid: "", ranks: { sword: 22 } },
 ];
 const normUuid = (u?: string) => (u ?? "").replace(/-/g, "").toLowerCase();
 // the all-time rank of this player in this mode, or undefined
