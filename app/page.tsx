@@ -640,6 +640,42 @@ function allTimeRank(name: string | undefined, uuid: string | undefined, mode: s
   return entry?.ranks[mode];
 }
 
+/* ---- Special HT1 look: bisexual flag ---- */
+// FestiveCeecee's HT1 in DiaSMP and SMP: active HT1 = flag background, retired HT1 = flag colors on the "RHT1" text (no outline)
+const BI_PLAYER = "festiveceecee";
+const BI_MODES = ["diasmp", "smp"];
+const BI_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 322 193' preserveAspectRatio='none'>" +
+  "<rect width='322' height='193' fill='#0038a8'/>" +
+  "<rect width='322' height='77' fill='#d60270'/>" +
+  "<rect y='77' width='322' height='39' fill='#9b4f96'/>" +
+  "</svg>";
+const BI_FLAG = `url("data:image/svg+xml,${encodeURIComponent(BI_SVG)}")`;
+const isBiOwner = (owner: string | undefined, mode: string) =>
+  !!owner && owner.toLowerCase() === BI_PLAYER && BI_MODES.includes(mode);
+function isBiHT1(owner: string | undefined, mode: string, tier: Tier, retired: boolean): boolean {
+  return !retired && tier === "HT1" && isBiOwner(owner, mode);
+}
+function isBiRHT1(owner: string | undefined, mode: string, tier: Tier, retired: boolean): boolean {
+  return retired && tier === "HT1" && isBiOwner(owner, mode);
+}
+const BI_STYLE = {
+  backgroundImage: BI_FLAG,
+  backgroundSize: "100% 100%",
+  backgroundRepeat: "no-repeat",
+  color: "#ffffff",
+  textShadow: "0 1px 3px rgba(0,0,0,.45)",
+} as const;
+const BI_TEXT_STYLE = {
+  backgroundImage: BI_FLAG,
+  backgroundSize: "100% 100%",
+  backgroundRepeat: "no-repeat",
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  WebkitTextFillColor: "transparent",
+  color: "transparent",
+} as const;
+
 // how many players are shown per page in the overall list
 const PAGE_SIZE = 100;
 
@@ -1170,6 +1206,8 @@ export default function Page() {
     const c = SUB_PILL[tier] ?? { bg: "#3a3a46", text: "#c9c9d6" };
     const demi = isDemiHT1(owner, m, tier, retired);
     const demiR = isDemiRHT1(owner, m, tier, retired);
+    const bi = isBiHT1(owner, m, tier, retired);
+    const biR = isBiRHT1(owner, m, tier, retired);
     const special = specialColor(owner, m, tier);
     const atRank = allTime ? allTimeRank(owner, uuid, m) : undefined;
     return (
@@ -1188,11 +1226,15 @@ export default function Page() {
             retired
               ? demiR
                 ? DEMI_TEXT_STYLE
+                : biR
+                ? BI_TEXT_STYLE
                 : special
                 ? { color: special }
                 : { color: c.bg }
               : demi
               ? DEMI_STYLE
+              : bi
+              ? BI_STYLE
               : special
               ? { background: special, color: c.text }
               : { background: c.bg, color: c.text }
@@ -1615,6 +1657,8 @@ export default function Page() {
                           ? undefined
                           : isDemiHT1(p.name, mode, tier, retired)
                           ? { backgroundImage: DEMI_FLAG, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" }
+                          : isBiHT1(p.name, mode, tier, retired)
+                          ? { backgroundImage: BI_FLAG, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" }
                           : specialColor(p.name, mode, tier)
                           ? { background: specialColor(p.name, mode, tier) }
                           : { background: KIT_ROW[tier] ?? "#3a69e0" }
@@ -1633,6 +1677,10 @@ export default function Page() {
                             ? { WebkitTextStroke: `5px ${DEMI_OUTLINE}`, paintOrder: "stroke fill" }
                             : isDemiRHT1(p.name, mode, tier, retired)
                             ? DEMI_TEXT_STYLE
+                            : isBiHT1(p.name, mode, tier, retired)
+                            ? { color: "#ffffff", textShadow: "0 1px 3px rgba(0,0,0,.45)" }
+                            : isBiRHT1(p.name, mode, tier, retired)
+                            ? BI_TEXT_STYLE
                             : retired && specialColor(p.name, mode, tier)
                             ? { color: specialColor(p.name, mode, tier) }
                             : undefined
