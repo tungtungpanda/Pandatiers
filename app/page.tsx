@@ -1583,7 +1583,7 @@ export default function Page() {
               return (
                 <article className="row grow" key={g.name} onClick={() => setSelectedName(g.name)}>
                   <div className="rank" style={{ background: banner.bg }}>
-                    <span className="rank-num">{pos}.</span>
+                    <span className={`rank-num ${!Number.isInteger(pos) ? "long" : ""}`}>{pos}.</span>
                     <SkinImg className="rank-skin" skin={g.skin} kind="mini" alt={g.name} />
                   </div>
                   <div className="who">
@@ -1617,7 +1617,7 @@ export default function Page() {
               return (
                 <article className={`srow ${top ? "top" : ""}`} key={p.name} onClick={() => setSelectedName(p.name)}>
                   <div className="srank" style={col ? { background: col } : undefined}>
-                    <span className="srank-num" style={{ fontFamily: geist.style.fontFamily, fontStyle: "italic", fontWeight: 800 }}>{unranked ? "–" : rk}</span>
+                    <span className={`srank-num ${!unranked && !Number.isInteger(rk) ? "long" : ""}`} style={{ fontFamily: geist.style.fontFamily, fontStyle: "italic", fontWeight: 800 }}>{unranked ? "–" : rk}</span>
                     <SkinImg className="srank-skin" skin={skinOf(p)} kind="mini" alt={p.name} />
                   </div>
                   <div className="swho">
@@ -1729,7 +1729,7 @@ export default function Page() {
             return (
               <article className="row" key={p.name} onClick={() => setSelectedName(p.name)}>
                 <div className="rank" style={{ background: banner.bg }}>
-                  <span className="rank-num">{unranked ? "–" : `${rank}.`}</span>
+                  <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : `${rank}.`}</span>
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
@@ -2123,6 +2123,7 @@ const css = `
   .rank-skin {
     position: absolute; right: 46px; top: 6px; height: 122px; width: auto;
   }
+  .rank-num.long { font-size: 34px; }
 
   /* player */
   .who { padding-left: 12px; }
@@ -2408,7 +2409,7 @@ const css = `
   }
   .slist { display: flex; flex-direction: column; min-width: 1400px; }
   .srow {
-    display: grid; grid-template-columns: 225px minmax(300px, 1fr) 100px 110px auto;
+    display: grid; grid-template-columns: 260px minmax(300px, 1fr) 100px 110px auto;
     align-items: center; gap: 14px; min-height: 172px; padding-right: 16px;
     background: #272727; border-top: 1px solid #1b1b1b; cursor: pointer;
     animation: fadeUp .35s ease backwards;
@@ -2420,7 +2421,8 @@ const css = `
     position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
     font-size: 64px; font-weight: 700; line-height: 1; color: #fff;
   }
-  .srank-skin { position: absolute; right: 12px; bottom: 0; height: 122px; width: auto; }
+  .srank-skin { position: absolute; right: 6px; bottom: 0; height: 122px; width: auto; }
+  .srank-num.long { font-size: 46px; }
   .swho { min-width: 0; padding-left: 8px; }
   .swho h3 {
     font-size: 42px; font-weight: 700; line-height: 1.1; letter-spacing: -.5px; color: #555;
@@ -2451,7 +2453,7 @@ const css = `
 
   /* Rankings > Both: all capsules fit without a scroll bar */
   .slist.both .srow {
-    grid-template-columns: 170px minmax(140px, 0.5fr) 80px 90px minmax(0, 1.9fr);
+    grid-template-columns: 210px minmax(140px, 0.5fr) 80px 90px minmax(0, 1.9fr);
     gap: 14px; min-height: 140px;
   }
   .slist.both .stiers { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px 8px; }
@@ -2460,7 +2462,8 @@ const css = `
   .slist.both .stier-icon img { width: 32px; height: 32px; }
   .slist.both .stier-pill { font-size: 20px; }
   .slist.both .srank-num { font-size: 52px; left: 12px; }
-  .slist.both .srank-skin { height: 100px; right: 8px; }
+  .slist.both .srank-skin { height: 100px; right: 4px; }
+  .slist.both .srank-num.long { font-size: 38px; }
   .slist.both .swho h3 { font-size: 34px; }
   .slist.both .swho p { font-size: 18px; }
   .slist.both .sbox { height: 72px; font-size: 28px; }
@@ -2666,7 +2669,8 @@ const css = `
       clip-path: polygon(0 0, 100% 0, 87% 100%, 0 100%);
     }
     .cl .rank-num { left: 18px; font-size: clamp(36px, 3vw, 46px); }
-    .cl .rank-skin { right: 24%; top: 0; height: 100px; }
+    .cl .rank-skin { right: 20%; top: 0; height: 100px; }
+    .cl .rank-num.long { font-size: clamp(28px, 2.3vw, 34px); }
     .cl .who { padding-left: 14px; }
     .cl .who { min-width: 0; }
     .cl .who h3 {
