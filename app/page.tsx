@@ -786,6 +786,21 @@ function AvgCell({ avg }: { avg: number }) {
    PAGE
 ---------------------------------------------------------------- */
 
+// ranks with ties: players with the same points share the AVERAGE of the positions they occupy
+// (e.g. positions 19 and 20 tied -> both show 19.5, three tied at 5, 6, 7 -> all show 6)
+function averageRanks<T>(list: T[], nameOf: (x: T) => string, same: (a: T, b: T) => boolean): Map<string, number> {
+  const map = new Map<string, number>();
+  let i = 0;
+  while (i < list.length) {
+    let j = i;
+    while (j + 1 < list.length && same(list[j], list[j + 1])) j++;
+    const avg = (i + 1 + (j + 1)) / 2;
+    for (let k = i; k <= j; k++) map.set(nameOf(list[k]), avg);
+    i = j + 1;
+  }
+  return map;
+}
+
 export default function Page() {
   const [section, setSection] = useState<Section>("home");
   const [menuOpen, setMenuOpen] = useState(false); // Rankings / Minigames dropdown in the navbar
@@ -919,18 +934,15 @@ export default function Page() {
     );
   }, [pvpPlayers, mccPlayers]);
 
-  const globalRank = useMemo(() => {
-    const map = new Map<string, number>();
-    globalRows.forEach((r, i) => {
-      const prev = globalRows[i - 1];
-      const same =
-        prev &&
-        prev.globalPoints === r.globalPoints &&
-        prev.pvpAvg + prev.mccAvg === r.pvpAvg + r.mccAvg;
-      map.set(r.name, same ? map.get(prev.name)! : i + 1);
-    });
-    return map;
-  }, [globalRows]);
+  const globalRank = useMemo(
+    () =>
+      averageRanks(
+        globalRows,
+        (r) => r.name,
+        (a, b) => a.globalPoints === b.globalPoints && a.pvpAvg + a.mccAvg === b.pvpAvg + b.mccAvg
+      ),
+    [globalRows]
+  );
 
   const [mode, setMode] = useState<ModeId>("overall");
   const [query, setQuery] = useState("");
@@ -1091,17 +1103,15 @@ export default function Page() {
   useEffect(() => preloadSkins(ranking.slice(0, 200).map(skinOf)), [ranking]);
 
   // players with the same points share the same rank (1, 2, 2, 4, ...)
-  const rankOf = useMemo(() => {
-    const map = new Map<string, number>();
-    ranking.forEach((p, i) => {
-      const prev = ranking[i - 1];
-      map.set(
-        p.name,
-        prev && totalPoints(prev) === totalPoints(p) ? map.get(prev.name)! : i + 1
-      );
-    });
-    return map;
-  }, [ranking]);
+  const rankOf = useMemo(
+    () =>
+      averageRanks(
+        ranking,
+        (p) => p.name,
+        (a, b) => totalPoints(a) === totalPoints(b)
+      ),
+    [ranking]
+  );
 
   // order of the tier icons on a player's row: active, retired, empty slots
   function buildSlots(p: Player): TierEntry[] {
@@ -1568,7 +1578,7 @@ export default function Page() {
           <div className="list">
             {globalPageRows.map((g) => {
               const pos = globalRank.get(g.name) ?? 0;
-              const banner = BANNERS[pos - 1] ?? { bg: "#1a2236", text: "#fff" };
+              const banner = BANNERS[Math.floor(pos) - 1] ?? { bg: "#1a2236", text: "#fff" };
               const t = title(g.globalPoints);
               return (
                 <article className="row grow" key={g.name} onClick={() => setSelectedName(g.name)}>
@@ -1601,8 +1611,8 @@ export default function Page() {
             {pageRows.map((p) => {
               const rk = rankOf.get(p.name) ?? 0;
               const unranked = p.tiers.length === 0;
-              const top = !unranked && rk >= 1 && rk <= 3;
-              const col = top ? SUB_RANK_COLOR[rk - 1] : undefined;
+              const top = !unranked && rk >= 1 && Math.floor(rk) <= 3;
+              const col = top ? SUB_RANK_COLOR[Math.floor(rk) - 1] : undefined;
               const pts = totalPoints(p);
               return (
                 <article className={`srow ${top ? "top" : ""}`} key={p.name} onClick={() => setSelectedName(p.name)}>
@@ -1712,7 +1722,7 @@ export default function Page() {
               bg: section === "rankings" ? "linear-gradient(135deg,#171e31 0%,#171e31 55%,#1d2740 55%)" : "#1a2236",
               text: "#fff",
             };
-            const banner = unranked ? darkBanner : BANNERS[rank - 1] ?? darkBanner;
+            const banner = unranked ? darkBanner : BANNERS[Math.floor(rank) - 1] ?? darkBanner;
             const t = unranked ? { name: "Unranked", color: "#55607d" } : title(totalPoints(p));
             const slots = buildSlots(p);
 
