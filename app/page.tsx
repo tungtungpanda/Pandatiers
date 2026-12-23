@@ -502,7 +502,7 @@ function classicColors(tier: Tier, retired: boolean) {
   const text = TIER_TEXT[tier] ?? tierColor(tier);
   if (n === 1 || n === 2) return CL_TIER12[tier] ?? { ring: CL_RING, bg: CL_PILL, text };
   if (n === 3) return CL_TIER3[tier] ?? slotColors(tier, false);
-  if (n === 4) return { ring: CL_RING, bg: "#2b2c3f", text: "#8d7cae" };
+  if (n === 4) return { ring: CL_RING, bg: "#2c2b43", text: "#6f6196" };
   if (n === 5) return { ring: CL_RING, bg: TIER_BG[tier] ?? "#2b2c3d", text };
   return { ring: CL_RING, bg: CL_PILL, text };
 }
@@ -706,6 +706,13 @@ const BANNERS = [
   { bg: "linear-gradient(135deg,#f6b92b 0%,#f6b92b 55%,#e0a41c 55%)", text: "#fff" },
   { bg: "linear-gradient(135deg,#7d93a0 0%,#7d93a0 55%,#6b808c 55%)", text: "#fff" },
   { bg: "linear-gradient(135deg,#c9772b 0%,#c9772b 55%,#b2661f 55%)", text: "#fff" },
+];
+
+// Classic Design banners (mctiers.net look): base color, a lighter diagonal shine and a darker slanted end
+const CL_BANNERS = [
+  { bg: "linear-gradient(120deg,#f0b93c 0%,#f0b93c 34%,#f6cf70 34%,#f6cf70 50%,#f0b93c 50%,#f0b93c 80%,#e3a62b 80%,#e3a62b 100%)", text: "#fff" },
+  { bg: "linear-gradient(120deg,#94a7ae 0%,#94a7ae 34%,#b6c5ca 34%,#b6c5ca 50%,#94a7ae 50%,#94a7ae 80%,#7d9099 80%,#7d9099 100%)", text: "#fff" },
+  { bg: "linear-gradient(120deg,#c9772b 0%,#c9772b 34%,#dc9350 34%,#dc9350 50%,#c9772b 50%,#c9772b 80%,#b4651f 80%,#b4651f 100%)", text: "#fff" },
 ];
 
 /* ---- Global tab helpers ---- */
@@ -1732,10 +1739,10 @@ export default function Page() {
             const rank = rankOf.get(p.name) ?? 0;
             const unranked = p.tiers.length === 0;
             const darkBanner = {
-              bg: section === "rankings" ? "linear-gradient(135deg,#171e31 0%,#171e31 55%,#1d2740 55%)" : "#1a2236",
+              bg: section === "rankings" ? "linear-gradient(110deg,#141b2c 0%,#141b2c 46%,#1b2338 46%)" : "#1a2236",
               text: "#fff",
             };
-            const banner = unranked ? darkBanner : BANNERS[Math.floor(rank) - 1] ?? darkBanner;
+            const banner = unranked ? darkBanner : (section === "rankings" ? CL_BANNERS : BANNERS)[Math.floor(rank) - 1] ?? darkBanner;
             const t = unranked ? { name: "Unranked", color: "#55607d" } : title(totalPoints(p));
             const slots = buildSlots(p);
 
@@ -2669,16 +2676,16 @@ const css = `
 
   /* Rankings > Classic Design: the original rows, fluid so every tier fits without a side scroll */
   @media (min-width: 1101px) {
-    .cl { overflow-x: visible; --cl-rank: clamp(176px, 14vw, 255px); --cl-name-fs: clamp(22px, 1.9vw, 32px); }
+    .cl { overflow-x: visible; --cl-rank: clamp(176px, 14vw, 255px); --cl-name-fs: clamp(22px, 2vw, 36px); }
     .cl .head, .cl .row {
       grid-template-columns: var(--cl-rank) calc(var(--cl-name-fs) * 12) 104px minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
     .cl .head .c-rank { padding-left: 24px; }
-    .cl .row { padding: 0; min-height: 124px; border-radius: 18px; overflow: hidden; }
+    .cl .row { padding: 0; min-height: 132px; border-radius: 18px; overflow: hidden; }
     .cl .rank {
-      width: var(--cl-rank); height: 90px; margin: 6px 0 0; border-radius: 0;
+      width: var(--cl-rank); height: 96px; margin: 0; align-self: center; border-radius: 0;
       clip-path: polygon(0 0, 100% 0, 87% 100%, 0 100%);
     }
     .cl .rank-num { left: 18px; font-size: clamp(36px, 3vw, 46px); }
@@ -2690,7 +2697,7 @@ const css = `
       font-size: var(--cl-name-fs); font-weight: 700; max-width: 100%;
       overflow: visible; white-space: nowrap;
     }
-    .cl .who p { display: block; font-size: clamp(14px, 1.25vw, 22px); font-weight: 400; line-height: 1.25; margin-top: 4px; }
+    .cl .who p { display: block; font-size: clamp(14px, 1.35vw, 24px); font-weight: 400; line-height: 1.25; margin-top: 4px; }
     .cl .who p svg { display: inline-block; vertical-align: middle; width: 1.15em; height: 1.15em; margin-right: 6px; }
     .cl .who p .pts { display: inline-block; white-space: nowrap; }
     .cl .region-cell {
@@ -2699,14 +2706,14 @@ const css = `
     }
     .cl .region { width: 60px; height: 60px; font-size: 30px; border-radius: 12px; }
     .cl .tiers {
-      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 76px));
+      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 84px));
       gap: 10px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 10px;
     }
     .cl .tier { width: 100%; flex: none; }
   }
   /* wide screens: every tier on one single line */
   @media (min-width: 1500px) {
-    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 76px)); gap: 0 4px; }
+    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 84px)); gap: 0 4px; }
   }
   /* Classic Design: page layout like mctiers.net (big navbar, fixed-size tabs, Information + server IP inside the panel) */
   .clk .nav { padding: 18px 28px; }
@@ -2731,10 +2738,10 @@ const css = `
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(94cqw, 64px) * 1.08); min-width: 0; height: calc(min(94cqw, 64px) * .66);
+    width: calc(min(94cqw, 64px) * 1.08); min-width: 0; height: calc(min(94cqw, 64px) * .56);
     margin-top: calc(min(94cqw, 64px) * -.03); padding: 0;
     display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(94cqw, 64px) * .4); line-height: 1; font-weight: 600 !important;
+    font-size: calc(min(94cqw, 64px) * .42); line-height: 1; font-weight: 600 !important;
   }
 
   /* responsive */
