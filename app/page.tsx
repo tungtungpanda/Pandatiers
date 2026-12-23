@@ -2685,7 +2685,7 @@ const css = `
       --cl-title-fs: clamp(15px, 1.57vw, 30px);
     }
     .cl .head, .cl .row {
-      grid-template-columns: var(--cl-rank) calc(var(--cl-title-fs) * 17.4) clamp(100px, 7.5vw, 143px) minmax(0, 1fr);
+      grid-template-columns: var(--cl-rank) calc(var(--cl-title-fs) * 19.5) clamp(100px, 7.5vw, 143px) minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
@@ -2720,10 +2720,6 @@ const css = `
       gap: 12px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 10px;
     }
     .cl .tier { width: 100%; flex: none; }
-  }
-  /* very wide screens only (15 tiers x 98px): every tier on one single line */
-  @media (min-width: 2350px) {
-    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 98px)); gap: 0 4px; }
   }
   /* Classic Design: page layout like mctiers.net (big navbar, fixed-size tabs, Information + server IP inside the panel) */
   .clk .nav { padding: 18px 28px; }
