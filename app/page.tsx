@@ -1417,7 +1417,7 @@ export default function Page() {
                   <article className="hp" key={p.name} onClick={() => setSelectedName(p.name)}>
                     <div className="hp-top">
                       <div className="hp-banner" style={{ background: banner.bg }}>
-                        <span className="hp-num">{rankOf.get(p.name) ?? i + 1}.</span>
+                        <span className="hp-num">{rankOf.get(p.name) ?? i + 1}</span>
                         <SkinImg className="hp-skin" skin={skinOf(p)} kind="mini" alt={p.name} eager />
                       </div>
                       <div className="hp-who">
@@ -1603,7 +1603,7 @@ export default function Page() {
               return (
                 <article className="row grow" key={g.name} onClick={() => setSelectedName(g.name)}>
                   <div className="rank" style={{ background: banner.bg }}>
-                    <span className={`rank-num ${!Number.isInteger(pos) ? "long" : ""}`}>{pos}.</span>
+                    <span className={`rank-num ${!Number.isInteger(pos) ? "long" : ""}`}>{pos}</span>
                     <SkinImg className="rank-skin" skin={g.skin} kind="mini" alt={g.name} />
                   </div>
                   <div className="who">
@@ -1749,7 +1749,7 @@ export default function Page() {
             return (
               <article className="row" key={p.name} onClick={() => setSelectedName(p.name)}>
                 <div className="rank" style={{ background: banner.bg }}>
-                  <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : `${rank}.`}</span>
+                  <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : rank}</span>
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
