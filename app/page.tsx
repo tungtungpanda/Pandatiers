@@ -1924,7 +1924,7 @@ export default function Page() {
               <div className="m-label">POSITION</div>
               <div className="pos-box">
                 <div
-                  className="pos-rank"
+                  className={`pos-rank ${!unranked && !Number.isInteger(pos) ? "long" : ""}`}
                   onMouseEnter={(e) =>
                     showRankTip(
                       e,
@@ -1934,7 +1934,7 @@ export default function Page() {
                   }
                   onMouseLeave={() => setTip(null)}
                 >
-                  {unranked ? "–" : `${pos}.`}
+                  {unranked ? "–" : pos}
                 </div>
                 <div className="pos-text">
                   <span>🏆</span> <b>OVERALL</b> <em>({pts} points)</em>
@@ -2294,6 +2294,7 @@ const css = `
     padding-right: 14px; cursor: help; transition: background-color .2s ease;
   }
   .pos-rank:hover { background: #26324d; }
+  .pos-rank.long { font-size: 32px; }
   .pos-text { flex: 1; text-align: left; padding-left: 10px; font-size: 26px; display: flex; align-items: center; gap: 10px; }
   .pos-text b { font-weight: 800; letter-spacing: .3px; }
   .pos-text em { font-style: normal; color: #7f8aa8; font-size: 22px; }
@@ -2674,45 +2675,54 @@ const css = `
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   }
 
-  /* Rankings > Classic Design: the original rows, fluid so every tier fits without a side scroll */
+  /* Rankings > Classic Design: the original rows, sized from a 1911px-wide reference (banner 320, name 46, title 30,
+     region box 80, tier icon 64 with 84px between tiers); everything scales down with the window */
   @media (min-width: 1101px) {
-    .cl { overflow-x: visible; --cl-rank: clamp(176px, 14vw, 255px); --cl-name-fs: clamp(22px, 2vw, 36px); }
+    .cl {
+      overflow-x: visible;
+      --cl-rank: clamp(200px, 16.7vw, 320px);
+      --cl-name-fs: clamp(24px, 2.4vw, 46px);
+      --cl-title-fs: clamp(15px, 1.57vw, 30px);
+    }
     .cl .head, .cl .row {
-      grid-template-columns: var(--cl-rank) calc(var(--cl-name-fs) * 12) 104px minmax(0, 1fr);
+      grid-template-columns: var(--cl-rank) calc(var(--cl-title-fs) * 17.4) clamp(100px, 7.5vw, 143px) minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
     .cl .head .c-rank { padding-left: 24px; }
-    .cl .row { padding: 0; min-height: 132px; border-radius: 18px; overflow: hidden; }
+    .cl .list { gap: 18px; }
+    .cl .row { padding: 0; min-height: calc(var(--cl-rank) * .495); border-radius: 18px; overflow: hidden; }
     .cl .rank {
-      width: var(--cl-rank); height: 96px; margin: 0; align-self: center; border-radius: 0;
-      clip-path: polygon(0 0, 100% 0, 87% 100%, 0 100%);
+      width: var(--cl-rank); height: calc(var(--cl-rank) * .35); margin: calc(var(--cl-rank) * .027) 0 0;
+      align-self: center; border-radius: 0; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
     }
-    .cl .rank-num { left: 18px; font-size: clamp(36px, 3vw, 46px); }
-    .cl .rank-skin { right: 20%; top: 0; height: 100px; }
-    .cl .rank-num.long { font-size: clamp(28px, 2.3vw, 34px); }
-    .cl .who { padding-left: 14px; }
-    .cl .who { min-width: 0; }
+    .cl .rank-num { left: calc(var(--cl-rank) * .07); font-size: calc(var(--cl-rank) * .194); }
+    .cl .rank-num.long { font-size: calc(var(--cl-rank) * .13); }
+    .cl .rank-skin { right: 16%; top: 0; height: calc(var(--cl-rank) * .39); }
+    .cl .who { padding-left: 14px; min-width: 0; }
     .cl .who h3 {
       font-size: var(--cl-name-fs); font-weight: 700; max-width: 100%;
       overflow: visible; white-space: nowrap;
     }
-    .cl .who p { display: block; font-size: clamp(14px, 1.35vw, 24px); font-weight: 400; line-height: 1.25; margin-top: 4px; }
-    .cl .who p svg { display: inline-block; vertical-align: middle; width: 1.15em; height: 1.15em; margin-right: 6px; }
+    .cl .who p { display: block; font-size: var(--cl-title-fs); font-weight: 400; line-height: 1.25; margin-top: 6px; }
+    .cl .who p svg { display: inline-block; vertical-align: middle; width: 1.27em; height: 1.27em; margin-right: 8px; }
     .cl .who p .pts { display: inline-block; white-space: nowrap; }
     .cl .region-cell {
       align-self: stretch; align-items: center; background: #0c111f;
       border-left: 1px solid #161d33; border-right: 1px solid #161d33;
     }
-    .cl .region { width: 60px; height: 60px; font-size: 30px; border-radius: 12px; }
+    .cl .region {
+      width: clamp(56px, 4.2vw, 80px); height: clamp(56px, 4.2vw, 80px);
+      font-size: clamp(28px, 2.1vw, 40px); border-radius: 14px;
+    }
     .cl .tiers {
       display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 84px));
-      gap: 10px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 10px;
+      gap: 12px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 10px;
     }
     .cl .tier { width: 100%; flex: none; }
   }
-  /* wide screens: every tier on one single line */
-  @media (min-width: 1500px) {
+  /* very wide screens only (15 tiers x 84px): every tier on one single line */
+  @media (min-width: 2350px) {
     .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 84px)); gap: 0 4px; }
   }
   /* Classic Design: page layout like mctiers.net (big navbar, fixed-size tabs, Information + server IP inside the panel) */
@@ -2738,10 +2748,10 @@ const css = `
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(94cqw, 64px) * 1.08); min-width: 0; height: calc(min(94cqw, 64px) * .56);
+    width: calc(min(94cqw, 64px) * 1.12); min-width: 0; height: calc(min(94cqw, 64px) * .56);
     margin-top: calc(min(94cqw, 64px) * -.03); padding: 0;
     display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(94cqw, 64px) * .42); line-height: 1; font-weight: 600 !important;
+    font-size: calc(min(94cqw, 64px) * .44); line-height: 1; font-weight: 600 !important;
   }
 
   /* responsive */
