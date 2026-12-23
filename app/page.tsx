@@ -1565,6 +1565,19 @@ export default function Page() {
       {/* ---------- PANEL ---------- */}
       {section !== "home" && (
       <section className={`panel ${section === "global" ? "round" : ""} ${isSub ? "subpanel" : ""}`}>
+        {classicLook && (
+          <div className="cl-top">
+            <button className="info-btn">ⓘ Information</button>
+            <div className="server">
+              <div className="server-logo">PVP<br />CLUB</div>
+              <div>
+                <div className="server-label">SERVER IP</div>
+                <div className="server-ip">mcpvp.club ⧉</div>
+              </div>
+              <div className="discord">💬</div>
+            </div>
+          </div>
+        )}
 
         {section === "global" ? (
         <div className="scroll" key={`global-${safePage}`}>
@@ -2695,6 +2708,18 @@ const css = `
   @media (min-width: 1500px) {
     .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 76px)); gap: 0 4px; }
   }
+  /* Classic Design: page layout like mctiers.net (big navbar, fixed-size tabs, Information + server IP inside the panel) */
+  .clk .nav { padding: 18px 28px; }
+  .clk .links { font-size: 20px; gap: 34px; }
+  .clk .toolbar .info-btn, .clk .toolbar .server { display: none; }
+  .clk .tabs { gap: 6px; }
+  .clk .tab {
+    flex: 0 0 auto; min-width: 128px; padding: 14px 20px 10px; gap: 6px;
+    border-radius: 18px 18px 0 0; font-size: 18px;
+  }
+  .clk .tab-icon { height: 38px; }
+  .cl-top { display: flex; justify-content: flex-end; align-items: center; gap: 22px; margin-bottom: 18px; }
+  .cl-top .info-btn { padding: 12px 20px; }
   /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
   .clk .tier { container-type: inline-size; gap: 0; }
   /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
