@@ -2716,14 +2716,14 @@ const css = `
       font-size: clamp(28px, 2.1vw, 40px); border-radius: 14px;
     }
     .cl .tiers {
-      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 84px));
+      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 98px));
       gap: 12px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 10px;
     }
     .cl .tier { width: 100%; flex: none; }
   }
-  /* very wide screens only (15 tiers x 84px): every tier on one single line */
+  /* very wide screens only (15 tiers x 98px): every tier on one single line */
   @media (min-width: 2350px) {
-    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 84px)); gap: 0 4px; }
+    .cl .tiers { grid-template-columns: repeat(var(--tcols, 8), minmax(0, 98px)); gap: 0 4px; }
   }
   /* Classic Design: page layout like mctiers.net (big navbar, fixed-size tabs, Information + server IP inside the panel) */
   .clk .nav { padding: 18px 28px; }
@@ -2741,17 +2741,17 @@ const css = `
   .clk .tier { container-type: inline-size; gap: 0; }
   /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
   .page.clk { width: 100%; max-width: 1900px; align-self: center; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
-  .clk .tiers-box .tier { width: 72px; flex: 0 0 72px; }
+  .clk .tiers-box .tier { width: 86px; flex: 0 0 86px; }
   .clk .tier-icon {
-    width: min(94cqw, 64px); height: auto; aspect-ratio: 1;
-    border-width: max(2px, calc(min(94cqw, 64px) * .065));
+    width: min(94cqw, 76px); height: auto; aspect-ratio: 1;
+    border-width: max(2px, calc(min(94cqw, 76px) * .065));
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(94cqw, 64px) * 1.12); min-width: 0; height: calc(min(94cqw, 64px) * .56);
-    margin-top: calc(min(94cqw, 64px) * -.03); padding: 0;
+    width: calc(min(94cqw, 76px) * 1.12); min-width: 0; height: calc(min(94cqw, 76px) * .56);
+    margin-top: calc(min(94cqw, 76px) * -.03); padding: 0;
     display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(94cqw, 64px) * .44); line-height: 1; font-weight: 600 !important;
+    font-size: calc(min(94cqw, 76px) * .44); line-height: 1; font-weight: 600 !important;
   }
 
   /* responsive */
