@@ -2715,11 +2715,12 @@ const css = `
       width: clamp(56px, 4.2vw, 80px); height: clamp(56px, 4.2vw, 80px);
       font-size: clamp(28px, 2.1vw, 40px); border-radius: 14px;
     }
-    /* all tiers of a player in ONE line (a single row of columns, as many as there are modes) */
+    /* all tiers of a player in ONE line (a single row of columns, as many as there are modes);
+       the gap between two tiers is 0.31x the icon size, like the reference screenshot */
     .cl .tiers {
-      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 98px));
+      display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 84px));
       grid-auto-flow: column;
-      gap: 0 2px; justify-content: center; justify-items: center; align-items: center; padding: 14px 8px;
+      gap: 0; justify-content: center; justify-items: center; align-items: center; padding: 14px 8px;
     }
     .cl .tier { width: 100%; flex: none; }
   }
@@ -2735,21 +2736,25 @@ const css = `
   .clk .tab-icon { height: 38px; }
   .cl-top { display: flex; justify-content: flex-end; align-items: center; gap: 22px; margin-bottom: 18px; }
   .cl-top .info-btn { padding: 12px 20px; }
-  /* Classic tier look: round icon with a thick ring, wide pill right under it (sizes follow the slot width) */
+  /* Classic tier look, measured from the reference screenshot (D = icon diameter):
+     ring .0625D, pill 1.125D wide x .65D tall, pill corner .28D, text .45D / weight 900, 1.31D between two tiers.
+     All sizes follow the slot width, so everything scales together. */
   .clk .tier { container-type: inline-size; gap: 0; }
   /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
   .page.clk { width: 100%; max-width: 1900px; align-self: center; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
-  .clk .tiers-box .tier { width: 86px; flex: 0 0 86px; }
+  .clk .tiers-box .tier { width: 84px; flex: 0 0 84px; }
+  .clk .tiers-box .tiers { gap: 0; }
   .clk .tier-icon {
-    width: min(94cqw, 76px); height: auto; aspect-ratio: 1;
-    border-width: max(2px, calc(min(94cqw, 76px) * .065));
+    width: 76.2cqw; height: 76.2cqw;
+    border-width: max(2px, 4.76cqw);
   }
   .clk .tier-icon img { width: 56%; height: 56%; }
   .clk .tier-pill {
-    width: calc(min(94cqw, 76px) * 1.12); min-width: 0; height: calc(min(94cqw, 76px) * .56);
-    margin-top: calc(min(94cqw, 76px) * -.03); padding: 0;
-    display: grid; place-items: center; border-radius: 999px;
-    font-size: calc(min(94cqw, 76px) * .44); line-height: 1; font-weight: 600 !important;
+    width: 85.7cqw; min-width: 0; height: 49.5cqw;
+    margin-top: -1cqw; padding: 0;
+    display: grid; place-items: center;
+    border-radius: 21.3cqw;
+    font-size: 34.3cqw; line-height: 1; font-weight: 900 !important;
   }
 
   /* responsive */
