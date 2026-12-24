@@ -1777,7 +1777,7 @@ export default function Page() {
 
                 <div
                   className="tiers"
-                  style={section === "rankings" ? ({ "--tcols": modes.length - 1, "--tcols-narrow": Math.min(8, modes.length - 1) } as CSSProperties) : undefined}
+                  style={section === "rankings" ? ({ "--tcols": modes.length - 1, "--tcols-narrow": modes.length - 1 } as CSSProperties) : undefined}
                 >
                   {slots.map(renderTierSlot)}
                 </div>
@@ -2715,9 +2715,11 @@ const css = `
       width: clamp(56px, 4.2vw, 80px); height: clamp(56px, 4.2vw, 80px);
       font-size: clamp(28px, 2.1vw, 40px); border-radius: 14px;
     }
+    /* all tiers of a player in ONE line (a single row of columns, as many as there are modes) */
     .cl .tiers {
       display: grid; grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 98px));
-      gap: 12px 4px; justify-content: center; justify-items: center; align-items: center; padding: 14px 10px;
+      grid-auto-flow: column;
+      gap: 0 2px; justify-content: center; justify-items: center; align-items: center; padding: 14px 8px;
     }
     .cl .tier { width: 100%; flex: none; }
   }
