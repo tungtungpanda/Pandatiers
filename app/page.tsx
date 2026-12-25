@@ -2737,7 +2737,7 @@ const css = `
   .cl-top { display: flex; justify-content: flex-end; align-items: center; gap: 22px; margin-bottom: 18px; }
   .cl-top .info-btn { padding: 12px 20px; }
   /* Classic tier look, measured from the reference screenshot (D = icon diameter):
-     ring .0625D, pill 1.125D wide x .65D tall, pill corner .28D, text .45D / weight 900, 1.31D between two tiers.
+     ring .0625D, pill 1.125D wide x .65D tall, pill corner .28D, text .45D / weight 700, 1.31D between two tiers.
      All sizes follow the slot width, so everything scales together. */
   .clk .tier { container-type: inline-size; gap: 0; }
   /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
@@ -2754,7 +2754,7 @@ const css = `
     margin-top: -1cqw; padding: 0;
     display: grid; place-items: center;
     border-radius: 21.3cqw;
-    font-size: 34.3cqw; line-height: 1; font-weight: 900 !important;
+    font-size: 34.3cqw; line-height: 1; font-weight: 700 !important;
   }
 
   /* responsive */
