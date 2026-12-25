@@ -2774,4 +2774,23 @@ const css = `
     .nav { flex-wrap: wrap; }
     .links > a { display: none; } /* keep only the Rankings dropdown on small screens */
   }
+
+  /* Classic Design: taller cards, big tier badges on their own line */
+  @media (min-width: 1101px) {
+    .clk .cl .head { display: none; }
+    .clk .cl .row {
+      grid-template-columns: var(--cl-rank) minmax(0, 1fr) clamp(100px, 7.5vw, 143px);
+      grid-template-rows: minmax(136px, auto) auto;
+      min-height: 0;
+    }
+    .clk .cl .rank { margin: 0; }
+    .clk .cl .region-cell { border-right: none; }
+    .clk .cl .tiers {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 100px));
+      padding: 20px 16px 22px;
+      border-top: 1px solid #161d33;
+    }
+    .clk .cl .tier { max-width: 100px; }
+  }
 `;
