@@ -2748,7 +2748,7 @@ const css = `
     width: 76.2cqw; height: 76.2cqw;
     border-width: max(2px, 4.76cqw);
   }
-  .clk .tier-icon img { width: 56%; height: 56%; }
+  .clk .tier-icon img { width: 72%; height: 72%; }
   .clk .tier-pill {
     width: 85.7cqw; min-width: 0; height: 49.5cqw;
     margin-top: -1cqw; padding: 0;
