@@ -2775,22 +2775,25 @@ const css = `
     .links > a { display: none; } /* keep only the Rankings dropdown on small screens */
   }
 
-  /* Classic Design: taller cards, big tier badges on their own line */
+  /* Classic Design: mctiers-sized tiers, all on one row */
   @media (min-width: 1101px) {
-    .clk .cl .head { display: none; }
-    .clk .cl .row {
-      grid-template-columns: var(--cl-rank) minmax(0, 1fr) clamp(100px, 7.5vw, 143px);
-      grid-template-rows: minmax(136px, auto) auto;
-      min-height: 0;
+    .clk .cl {
+      --cl-rank: clamp(170px, 12vw, 240px);
+      --cl-name-fs: clamp(22px, 1.7vw, 36px);
+      --cl-title-fs: clamp(15px, 1.15vw, 24px);
     }
-    .clk .cl .rank { margin: 0; }
-    .clk .cl .region-cell { border-right: none; }
+    .clk .cl .head, .clk .cl .row {
+      grid-template-columns:
+        var(--cl-rank)
+        minmax(clamp(220px, 18vw, 360px), 1fr)
+        clamp(80px, 5.5vw, 108px)
+        minmax(0, 969px); /* 15 tiers x 63px + padding */
+    }
+    .clk .cl .region { width: 60px; height: 60px; font-size: 30px; }
     .clk .cl .tiers {
-      grid-column: 1 / -1;
-      grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 100px));
-      padding: 20px 16px 22px;
-      border-top: 1px solid #161d33;
+      grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 63px));
+      padding: 14px 12px;
     }
-    .clk .cl .tier { max-width: 100px; }
+    .clk .cl .tier { max-width: 63px; }
   }
 `;
