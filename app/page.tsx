@@ -2592,7 +2592,7 @@ const css = `
   }
   .phead { transition: margin-left .18s ease; }
   .row:hover { background: #121a30; border-color: #1f2a45; }
-  .tier:hover .tier-icon { transform: scale(1.1); }
+  .page:not(.clk) .tier:hover .tier-icon { transform: scale(1.1); }
   .btn-primary:hover, .btn-secondary:hover { transform: translateY(-1px); }
   .btn-primary:active, .btn-secondary:active, .pg:active:not(:disabled), .seg-btn:active { transform: scale(.97); }
   .search:focus-within { background: #1a2238; box-shadow: 0 0 0 1px #2a3556; }
