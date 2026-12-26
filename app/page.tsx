@@ -2742,7 +2742,7 @@ const css = `
   .clk .tier { container-type: inline-size; gap: 0; }
   /* Classic Design: the page stretches across the whole window (width 100% also stops it from shrinking to its content inside a flex body) */
   .page.clk { width: 100%; max-width: 1900px; align-self: center; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
-  .clk .tiers-box .tier { width: 84px; flex: 0 0 84px; }
+  .clk .tiers-box .tier { width: 58px; flex: 0 0 58px; }
   .clk .tiers-box .tiers { gap: 0; }
   .clk .tier-icon {
     width: 76.2cqw; height: 76.2cqw;
