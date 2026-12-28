@@ -528,7 +528,7 @@ const KIT_ROW: Record<string, string> = {
   HT5: "#5185f5", MT5: "#3a69e0", LT5: "#3059c8", // same colors as tier 4
 };
 const KIT_HEAD = ["#f5a742", "#b5b5b5", "#d98a4a", "#7d7d7d", "#6b6b6b"];
-// "Combat Master" -> "SubTiers Master"
+// "Combat Master" -> "SubTiers Master" (titles are now 2 letters, so this changes nothing, kept for safety)
 const subTitle = (name: string) => name.replace(/^Combat /, "SubTiers ");
 
 /* ---- Special HT1 look: demisexual flag pattern ---- */
@@ -691,15 +691,16 @@ function pageList(current: number, total: number): (number | "…")[] {
   return out;
 }
 
+// player titles by total points: 350+ GM, 200+ IM, 100+ SM, 75+ LM, 50+ FM, 20+ CM, 1+ Rookie, 0 Unranked
 function title(points: number): { name: string; color: string } {
-  if (points >= 600) return { name: "Combat Monarch", color: "#ff4d5e" };
-  if (points >= 400) return { name: "Combat Grandmaster", color: "#ff8a3c" };
-  if (points >= 250) return { name: "Combat Master", color: "#f5b942" };
-  if (points >= 100) return { name: "Combat Ace", color: "#ff5c8a" };
-  if (points >= 50) return { name: "Combat Specialist", color: "#a78bfa" };
-  if (points >= 20) return { name: "Combat Cadet", color: "#5cb8ff" };
-  if (points >= 10) return { name: "Combat Novice", color: "#5de08a" };
-  return { name: "Rookie", color: "#7b8499" }; // 1+ points (and the fallback for 0)
+  if (points >= 350) return { name: "GM", color: "#ff4d5e" };
+  if (points >= 200) return { name: "IM", color: "#ff8a3c" };
+  if (points >= 100) return { name: "SM", color: "#f5b942" };
+  if (points >= 75) return { name: "LM", color: "#ff5c8a" };
+  if (points >= 50) return { name: "FM", color: "#a78bfa" };
+  if (points >= 20) return { name: "CM", color: "#5cb8ff" };
+  if (points >= 1) return { name: "Rookie", color: "#7b8499" };
+  return { name: "Unranked", color: "#55607d" };
 }
 
 const BANNERS = [
