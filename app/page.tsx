@@ -178,8 +178,8 @@ type Player = {
   tiers: TierEntry[];
 };
 
-// how often the page asks the API for changes
-const POLL_MS = 30_000;
+// how often the page asks the API for changes (was 30s, now 15s so new tiers / skins show up sooner)
+const POLL_MS = 15_000;
 
 // loads /api/players now, then again every POLL_MS, and re-renders only when the data changed
 function usePlayers(url: string, enabled: boolean) {
@@ -322,22 +322,31 @@ function skinSrc(kind: SkinKind, name: string): string {
     : `https://mc-heads.net/avatar/${n}/72`;
 }
 
-// warms the browser cache with skins that are about to be shown (a few at a time, so
-// the visible ones are never held up). Returns a function that stops it.
+// warms the browser cache for ONE image url (only once per url)
 const preloadedSkins = new Set<string>();
-function preloadSkins(names: string[]): () => void {
-  const queue = names.map((n) => skinSrc("mini", n)).filter((u) => !preloadedSkins.has(u));
+function preloadUrl(u: string) {
+  if (preloadedSkins.has(u)) return;
+  preloadedSkins.add(u);
+  const im = new Image();
+  im.decoding = "async";
+  im.src = u;
+}
+
+// warms the cache for the skin of one player (used when hovering a row, so the profile opens instantly)
+function warmSkin(kind: SkinKind, name: string) {
+  preloadUrl(skinSrc(kind, name));
+}
+
+// warms the browser cache with skins that are about to be shown (12 at a time every 40ms, so
+// the whole page is ready in a moment but the visible ones are never held up). Returns a function that stops it.
+function preloadSkins(names: string[], kind: SkinKind = "mini"): () => void {
+  const queue = names.map((n) => skinSrc(kind, n)).filter((u) => !preloadedSkins.has(u));
   let i = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const step = () => {
-    queue.slice(i, i + 6).forEach((u) => {
-      preloadedSkins.add(u);
-      const im = new Image();
-      im.decoding = "async";
-      im.src = u;
-    });
-    i += 6;
-    if (i < queue.length) timer = setTimeout(step, 120);
+    queue.slice(i, i + 12).forEach(preloadUrl);
+    i += 12;
+    if (i < queue.length) timer = setTimeout(step, 40);
   };
   step();
   return () => timer && clearTimeout(timer);
@@ -1107,9 +1116,6 @@ export default function Page() {
     });
   }, []);
 
-  // load the skins of the leaderboard in the background so scrolling / paging shows them instantly
-  useEffect(() => preloadSkins(ranking.slice(0, 200).map(skinOf)), [ranking]);
-
   // players with the same points share the same rank (1, 2, 2, 4, ...)
   const rankOf = useMemo(
     () =>
@@ -1316,6 +1322,26 @@ export default function Page() {
     mode === "overall" ? rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE) : rows;
   const globalPageRows = globalRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  // load the skins in the background BEFORE they are needed:
+  // - overall list: the current page first, then the next page
+  // - a kit tab: every player (small + head images) so the columns fill in instantly
+  useEffect(() => {
+    const stops: (() => void)[] = [];
+    if (mode === "overall") {
+      const start = (safePage - 1) * PAGE_SIZE;
+      const names =
+        section === "global"
+          ? globalRows.slice(start, start + PAGE_SIZE * 2).map((g) => g.skin)
+          : ranking.slice(start, start + PAGE_SIZE * 2).map(skinOf);
+      stops.push(preloadSkins(names, "mini"));
+    } else {
+      const names = ranking.slice(0, 400).map(skinOf);
+      stops.push(preloadSkins(names, "head"));
+      stops.push(preloadSkins(names, "mini"));
+    }
+    return () => stops.forEach((s) => s());
+  }, [ranking, globalRows, section, safePage, mode]);
+
   const emptyText =
     status === "loading"
       ? "Loading players..."
@@ -1415,7 +1441,12 @@ export default function Page() {
                 const banner = BANNERS[i] ?? BANNERS[2];
                 const tiers = buildSlots(p).filter((e) => e[1]);
                 return (
-                  <article className="hp" key={p.name} onClick={() => setSelectedName(p.name)}>
+                  <article
+                    className="hp"
+                    key={p.name}
+                    onClick={() => setSelectedName(p.name)}
+                    onMouseEnter={() => warmSkin("bust", skinOf(p))}
+                  >
                     <div className="hp-top">
                       <div className="hp-banner" style={{ background: banner.bg }}>
                         <span className="hp-num">{rankOf.get(p.name) ?? i + 1}</span>
@@ -1597,15 +1628,20 @@ export default function Page() {
             <span className="c-tiers">MINIGAMES</span>
           </div>
           <div className="list">
-            {globalPageRows.map((g) => {
+            {globalPageRows.map((g, i) => {
               const pos = globalRank.get(g.name) ?? 0;
               const banner = BANNERS[Math.floor(pos) - 1] ?? { bg: "#1a2236", text: "#fff" };
               const t = title(g.globalPoints);
               return (
-                <article className="row grow" key={g.name} onClick={() => setSelectedName(g.name)}>
+                <article
+                  className="row grow"
+                  key={g.name}
+                  onClick={() => setSelectedName(g.name)}
+                  onMouseEnter={() => warmSkin("bust", g.skin)}
+                >
                   <div className="rank" style={{ background: banner.bg }}>
                     <span className={`rank-num ${!Number.isInteger(pos) ? "long" : ""}`}>{pos}</span>
-                    <SkinImg className="rank-skin" skin={g.skin} kind="mini" alt={g.name} />
+                    <SkinImg className="rank-skin" skin={g.skin} kind="mini" alt={g.name} eager={i < 20} />
                   </div>
                   <div className="who">
                     <h3>{g.name}</h3>
@@ -1629,17 +1665,22 @@ export default function Page() {
         ) : isSub && mode === "overall" ? (
         <div className="subwrap" key={`sub-${safePage}`}>
           <div className={`slist ${tierFilter === "both" ? "both" : ""}`} style={{ minWidth: tierFilter === "both" ? 1600 : 1560 }}>
-            {pageRows.map((p) => {
+            {pageRows.map((p, i) => {
               const rk = rankOf.get(p.name) ?? 0;
               const unranked = p.tiers.length === 0;
               const top = !unranked && rk >= 1 && Math.floor(rk) <= 3;
               const col = top ? SUB_RANK_COLOR[Math.floor(rk) - 1] : undefined;
               const pts = totalPoints(p);
               return (
-                <article className={`srow ${top ? "top" : ""}`} key={p.name} onClick={() => setSelectedName(p.name)}>
+                <article
+                  className={`srow ${top ? "top" : ""}`}
+                  key={p.name}
+                  onClick={() => setSelectedName(p.name)}
+                  onMouseEnter={() => warmSkin("bust", skinOf(p))}
+                >
                   <div className="srank" style={col ? { background: col } : undefined}>
                     <span className={`srank-num ${!unranked && !Number.isInteger(rk) ? "long" : ""}`} style={{ fontFamily: geist.style.fontFamily, fontStyle: "italic", fontWeight: 800 }}>{unranked ? "–" : rk}</span>
-                    <SkinImg className="srank-skin" skin={skinOf(p)} kind="mini" alt={p.name} />
+                    <SkinImg className="srank-skin" skin={skinOf(p)} kind="mini" alt={p.name} eager={i < 20} />
                   </div>
                   <div className="swho">
                     <h3 style={col ? { color: col } : undefined} title={p.name}>{p.name}</h3>
@@ -1695,6 +1736,7 @@ export default function Page() {
                           : { background: KIT_ROW[tier] ?? "#3a69e0" }
                       }
                       onClick={() => setSelectedName(p.name)}
+                      onMouseEnter={() => warmSkin("bust", skinOf(p))}
                     >
                       <span className="kstripe" style={{ background: regionColor(p.region) }} />
                       <span className="kface">
@@ -1736,7 +1778,7 @@ export default function Page() {
         </div>
 
         <div className="list">
-          {pageRows.map((p) => {
+          {pageRows.map((p, i) => {
             const rank = rankOf.get(p.name) ?? 0;
             const unranked = p.tiers.length === 0;
             const darkBanner = {
@@ -1748,7 +1790,12 @@ export default function Page() {
             const slots = buildSlots(p);
 
             return (
-              <article className="row" key={p.name} onClick={() => setSelectedName(p.name)}>
+              <article
+                className="row"
+                key={p.name}
+                onClick={() => setSelectedName(p.name)}
+                onMouseEnter={() => warmSkin("bust", skinOf(p))}
+              >
                 <div className="rank" style={{ background: banner.bg }}>
                   <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : rank}</span>
                   <SkinImg
@@ -1756,6 +1803,7 @@ export default function Page() {
                     skin={skinOf(p)}
                     kind="mini"
                     alt={p.name}
+                    eager={i < 20}
                   />
                 </div>
 
@@ -1802,6 +1850,7 @@ export default function Page() {
                     className={`prow ${tier.startsWith("HT") ? "ht" : tier.startsWith("MT") ? "mt" : "lt"} ${retired ? "ret" : ""}`}
                     key={p.name}
                     onClick={() => setSelectedName(p.name)}
+                    onMouseEnter={() => warmSkin("bust", skinOf(p))}
                     style={{ borderLeftColor: regionColor(p.region) }}
                   >
                     <span
