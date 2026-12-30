@@ -501,9 +501,9 @@ const CL_TIER12: Record<string, { ring: string; bg: string; text: string }> = {
   HT1: { ring: "#7a652b", bg: "#7a6628", text: "#f5cb52" },
   MT1: { ring: "#6f5c28", bg: "#6e5c26", text: "#eec24c" },
   LT1: { ring: "#645424", bg: "#665626", text: "#e6bc4b" },
-  HT2: { ring: "#6c7483", bg: "#6d7586", text: "#e3e8f5" },
+  HT2: { ring: "#606b7e", bg: "#636d82", text: "#c4cde4" },
   MT2: { ring: "#636a78", bg: "#656c7b", text: "#d3d9e8" },
-  LT2: { ring: "#5a6170", bg: "#5e6573", text: "#c8cedb" },
+  LT2: { ring: "#4c515e", bg: "#4d525f", text: "#9ea4b4" },
 };
 function classicColors(tier: Tier, retired: boolean) {
   if (retired) return slotColors(tier, true);
