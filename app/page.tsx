@@ -498,11 +498,11 @@ const CL_TIER3: Record<string, { ring: string; bg: string; text: string }> = {
 };
 // active tier 1 (gold) and tier 2 (silver): full color ring + pill + bright text (retired ones stay dark)
 const CL_TIER12: Record<string, { ring: string; bg: string; text: string }> = {
-  HT1: { ring: "#7a652b", bg: "#7a6628", text: "#f5cb52" },
-  MT1: { ring: "#6f5c28", bg: "#6e5c26", text: "#eec24c" },
-  LT1: { ring: "#645424", bg: "#665626", text: "#e6bc4b" },
+  HT1: { ring: "#6f5c2b", bg: "#77642c", text: "#f4c93a" },
+  MT1: { ring: "#655528", bg: "#6b5b2a", text: "#e6bd43" }, // halfway between HT1 and LT1
+  LT1: { ring: "#5b4e25", bg: "#5f5128", text: "#d8b04c" },
   HT2: { ring: "#606b7e", bg: "#636d82", text: "#c4cde4" },
-  MT2: { ring: "#636a78", bg: "#656c7b", text: "#d3d9e8" },
+  MT2: { ring: "#565e6e", bg: "#586070", text: "#b1b9cc" }, // halfway between HT2 and LT2
   LT2: { ring: "#4c515e", bg: "#4d525f", text: "#9ea4b4" },
 };
 function classicColors(tier: Tier, retired: boolean) {
