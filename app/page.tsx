@@ -1770,7 +1770,11 @@ export default function Page() {
           </div>
         </div>
         ) : mode === "overall" ? (
-        <div className={`scroll ${section === "rankings" ? "cl" : ""}`} key={`overall-${section}-${tierFilter}-${safePage}`}>
+        <div
+          className={`scroll ${section === "rankings" ? "cl" : ""}`}
+          style={section === "rankings" ? ({ "--tcols": modes.length - 1 } as CSSProperties) : undefined}
+          key={`overall-${section}-${tierFilter}-${safePage}`}
+        >
         <div className="head">
           <span className="c-rank">#</span>
           <span className="c-player">PLAYER</span>
@@ -2747,9 +2751,9 @@ const css = `
       width: var(--cl-rank); height: calc(var(--cl-rank) * .35); margin: calc(var(--cl-rank) * .027) 0 0;
       align-self: center; border-radius: 0; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
     }
-    .cl .rank-num { left: calc(var(--cl-rank) * .07); font-size: calc(var(--cl-rank) * .24); letter-spacing: -.01em; }
+    .cl .rank-num { left: calc(var(--cl-rank) * .08); font-size: calc(var(--cl-rank) * .235); letter-spacing: -.01em; }
     .cl .rank-num.long { font-size: calc(var(--cl-rank) * .17); }
-    .cl .rank-skin { right: 17%; top: 0; height: calc(var(--cl-rank) * .36); }
+    .cl .rank-skin { right: 12.5%; top: 0; height: calc(var(--cl-rank) * .35); }
     .cl .who { padding-left: 14px; min-width: 0; }
     .cl .who h3 {
       font-size: var(--cl-name-fs); font-weight: 700; max-width: 100%;
@@ -2828,23 +2832,29 @@ const css = `
 
   /* Classic Design: mctiers-sized tiers, all on one row */
   @media (min-width: 1101px) {
+    /* every size below is a multiple of --u (1% of the window width, capped at 19.05px = a 1905px window),
+       measured from the reference screenshot, so the whole row scales together */
     .clk .cl {
-      --cl-rank: clamp(170px, 12vw, 240px);
-      --cl-name-fs: clamp(22px, 1.7vw, 36px);
-      --cl-title-fs: clamp(15px, 1.15vw, 24px);
+      --u: min(1vw, 19.05px);
+      --cl-rank: calc(var(--u) * 12.65);      /* banner width 241px */
+      --cl-name-fs: calc(var(--u) * 1.9);     /* player name 36px */
+      --cl-title-fs: calc(var(--u) * 1.15);   /* title line 22px */
     }
     .clk .cl .head, .clk .cl .row {
       grid-template-columns:
         var(--cl-rank)
-        minmax(clamp(220px, 18vw, 360px), 1fr)
-        clamp(80px, 5.5vw, 108px)
-        minmax(0, 969px); /* 15 tiers x 63px + padding */
+        minmax(0, 1fr)
+        calc(var(--u) * 5.7)                                          /* region cell 108px */
+        calc(var(--u) * 3.3 * var(--tcols, 15) + var(--u) * 1.4);     /* 63px per tier slot + padding */
     }
-    .clk .cl .region { width: 60px; height: 60px; font-size: 30px; }
+    .clk .cl .region {
+      width: calc(var(--u) * 3.15); height: calc(var(--u) * 3.15);    /* 60px */
+      font-size: calc(var(--u) * 1.6); border-radius: calc(var(--u) * .7);
+    }
     .clk .cl .tiers {
-      grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, 63px));
-      padding: 14px 12px;
+      grid-template-columns: repeat(var(--tcols-narrow, 8), minmax(0, calc(var(--u) * 3.3)));
+      padding: calc(var(--u) * .7);
     }
-    .clk .cl .tier { max-width: 63px; }
+    .clk .cl .tier { max-width: calc(var(--u) * 3.3); }
   }
 `;
