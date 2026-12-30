@@ -803,15 +803,16 @@ function AvgCell({ avg }: { avg: number }) {
    PAGE
 ---------------------------------------------------------------- */
 
-// ranks with ties: players with the same points share the AVERAGE of the positions they occupy
-// (e.g. positions 19 and 20 tied -> both show 19.5, three tied at 5, 6, 7 -> all show 6)
+// normal ranking with ties: players with the same points share the same (best) position,
+// and the next position is skipped (1, 2, 2, 4, ...)
+// (to share the AVERAGE of the tied positions instead, e.g. 19.5, use: (i + 1 + (j + 1)) / 2)
 function averageRanks<T>(list: T[], nameOf: (x: T) => string, same: (a: T, b: T) => boolean): Map<string, number> {
   const map = new Map<string, number>();
   let i = 0;
   while (i < list.length) {
     let j = i;
     while (j + 1 < list.length && same(list[j], list[j + 1])) j++;
-    const avg = (i + 1 + (j + 1)) / 2;
+    const avg = i + 1;
     for (let k = i; k <= j; k++) map.set(nameOf(list[k]), avg);
     i = j + 1;
   }
@@ -1797,7 +1798,7 @@ export default function Page() {
                 onMouseEnter={() => warmSkin("bust", skinOf(p))}
               >
                 <div className="rank" style={{ background: banner.bg }}>
-                  <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : Number.isInteger(rank) ? `${rank}.` : rank}</span>
+                  <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : `${rank}.`}</span>
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
@@ -2804,8 +2805,7 @@ const css = `
     margin-top: -1cqw; padding: 0;
     display: grid; place-items: center;
     border-radius: 21.3cqw;
-    font-size: 30cqw; line-height: 1; font-weight: 700 !important;
-    white-space: nowrap; letter-spacing: -.01em;
+    font-size: 34.3cqw; line-height: 1; font-weight: 700 !important;
   }
 
   /* responsive */
