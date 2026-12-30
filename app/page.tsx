@@ -703,7 +703,7 @@ function pageList(current: number, total: number): (number | "…")[] {
 // player titles by total points: 350+ GM, 200+ IM, 100+ SM, 75+ LM, 50+ FM, 20+ CM, 1+ Rookie, 0 Unranked
 function title(points: number): { name: string; color: string } {
   if (points >= 350) return { name: "GM", color: "#ff4d5e" };
-  if (points >= 200) return { name: "IM", color: "#ff8a3c" };
+  if (points >= 150) return { name: "IM", color: "#ff8a3c" };
   if (points >= 100) return { name: "SM", color: "#f5b942" };
   if (points >= 75) return { name: "LM", color: "#ff5c8a" };
   if (points >= 50) return { name: "FM", color: "#a78bfa" };
