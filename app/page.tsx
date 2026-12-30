@@ -1797,7 +1797,7 @@ export default function Page() {
                 onMouseEnter={() => warmSkin("bust", skinOf(p))}
               >
                 <div className="rank" style={{ background: banner.bg }}>
-                  <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : rank}</span>
+                  <span className={`rank-num ${!unranked && !Number.isInteger(rank) ? "long" : ""}`}>{unranked ? "–" : Number.isInteger(rank) ? `${rank}.` : rank}</span>
                   <SkinImg
                     className="rank-skin"
                     skin={skinOf(p)}
@@ -2746,9 +2746,9 @@ const css = `
       width: var(--cl-rank); height: calc(var(--cl-rank) * .35); margin: calc(var(--cl-rank) * .027) 0 0;
       align-self: center; border-radius: 0; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
     }
-    .cl .rank-num { left: calc(var(--cl-rank) * .07); font-size: calc(var(--cl-rank) * .194); }
-    .cl .rank-num.long { font-size: calc(var(--cl-rank) * .13); }
-    .cl .rank-skin { right: 16%; top: 0; height: calc(var(--cl-rank) * .39); }
+    .cl .rank-num { left: calc(var(--cl-rank) * .07); font-size: calc(var(--cl-rank) * .24); letter-spacing: -.01em; }
+    .cl .rank-num.long { font-size: calc(var(--cl-rank) * .17); }
+    .cl .rank-skin { right: 17%; top: 0; height: calc(var(--cl-rank) * .36); }
     .cl .who { padding-left: 14px; min-width: 0; }
     .cl .who h3 {
       font-size: var(--cl-name-fs); font-weight: 700; max-width: 100%;
@@ -2804,7 +2804,8 @@ const css = `
     margin-top: -1cqw; padding: 0;
     display: grid; place-items: center;
     border-radius: 21.3cqw;
-    font-size: 34.3cqw; line-height: 1; font-weight: 700 !important;
+    font-size: 30cqw; line-height: 1; font-weight: 700 !important;
+    white-space: nowrap; letter-spacing: -.01em;
   }
 
   /* responsive */
