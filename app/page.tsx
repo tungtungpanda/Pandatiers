@@ -170,7 +170,7 @@ type Player = {
   name: string;
   region: string; // EU, NA, AS, SA, AU, AF, ME ...
   uuid?: string; // Minecraft UUID (optional, send it from /api/players so All-Time ranks survive name changes)
-  country?: string; // ISO country code ("US", "fr", "UK"...), optional: gives the player's HT1 the country flag in the Classic Design
+  country?: string; // ISO country code ("US", "fr", "UK"...), optional: shows the country flag in the Classic Design list and gives the player's HT1 the flag
   skin?: string; // Minecraft name used for the skin images (defaults to name)
   // [mode, tier, options?]
   //   ["vanilla", "HT4", { peak: "LT3" }]   -> shows HT4, tooltip "Peak LT3" (peak points count)
@@ -517,9 +517,10 @@ function classicColors(tier: Tier, retired: boolean) {
   return { ring: CL_RING, bg: CL_PILL, text };
 }
 
-/* ---- Country flag HT1 (Classic Design) ---- */
+/* ---- Country flag (Classic Design) ---- */
 // The API can send an ISO country code in player.country ("US", "fr", "UK"...).
-// In the Classic Design that player's HT1 uses the flag: an active HT1 has the ring + pill painted with the flag,
+// In the Classic Design list that flag is shown as a small flag image next to the player,
+// and that player's HT1 uses the flag too: an active HT1 has the ring + pill painted with the flag,
 // a retired HT1 has its text painted with the flag. Returns undefined when there is no valid code.
 function flagUrl(country?: string): string | undefined {
   let c = (country ?? "").trim().toLowerCase();
@@ -1119,7 +1120,7 @@ export default function Page() {
 
   // open the connection to the skin servers as early as possible
   useEffect(() => {
-    ["https://visage.surgeplay.com", "https://mc-heads.net"].forEach((href) => {
+    ["https://visage.surgeplay.com", "https://mc-heads.net", "https://flagcdn.com"].forEach((href) => {
       if (document.querySelector(`link[rel="preconnect"][href="${href}"]`)) return;
       const l = document.createElement("link");
       l.rel = "preconnect";
@@ -1834,6 +1835,7 @@ export default function Page() {
             const banner = unranked ? darkBanner : (section === "rankings" ? CL_BANNERS : BANNERS)[Math.floor(rank) - 1] ?? darkBanner;
             const t = unranked ? { name: "Unranked", color: "#55607d" } : title(totalPoints(p));
             const slots = buildSlots(p);
+            const countryFlag = flagUrl(p.country); // small flag image shown on the right of the player area
 
             return (
               <article
@@ -1853,7 +1855,7 @@ export default function Page() {
                   />
                 </div>
 
-                <div className="who">
+                <div className={`who ${countryFlag ? "has-flag" : ""}`}>
                   <h3>{p.name}</h3>
                   <p>
                     {section === "rankings" ? (
@@ -1864,6 +1866,17 @@ export default function Page() {
                     <span className="rank-title">{t.name}</span>{" "}
                     <span className="pts">({totalPoints(p)} points)</span>
                   </p>
+                  {countryFlag && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      className="cl-flag"
+                      src={countryFlag}
+                      alt={(p.country ?? "").toUpperCase()}
+                      title={(p.country ?? "").toUpperCase()}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
                 </div>
 
                 <div className="region-cell">
@@ -2855,6 +2868,18 @@ const css = `
     font-size: 34.3cqw; line-height: 1; font-weight: 700 !important;
   }
   .clk .tier-pill.ret-ht1 { font-weight: 900 !important; } /* retired HT1: thicker text */
+
+  /* Classic Design: country flag (small flag image, 3:2 rectangle) at the right end of the player area,
+     in the empty space just before the REGION box. It is only drawn when the API sends player.country. */
+  .clk .who { position: relative; }
+  .clk .who.has-flag { padding-right: calc(min(1vw, 19.05px) * 9); } /* keep long names away from the flag */
+  .cl-flag {
+    position: absolute; right: calc(min(1vw, 19.05px) * 3); top: 50%; transform: translateY(-50%);
+    width: calc(min(1vw, 19.05px) * 4.4); height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+    border-radius: 4px; background: #1b2438;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 3px 8px rgba(0,0,0,.45);
+    pointer-events: none;
+  }
 
   /* responsive */
   @media (max-width: 1100px) {
