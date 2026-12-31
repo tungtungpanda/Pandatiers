@@ -1184,6 +1184,7 @@ export default function Page() {
           WebkitBackgroundClip: "text",
           backgroundClip: "text",
           WebkitTextFillColor: "transparent",
+          WebkitTextStroke: "1.2cqw #f5b942", // very slim gold outline
           color: "transparent",
           filter: "drop-shadow(0 0 1px rgba(0,0,0,.7))",
         } as CSSProperties)
@@ -1220,6 +1221,8 @@ export default function Page() {
                   color: "#fff",
                   background: `url("${flag}") center / cover no-repeat`,
                   textShadow: "0 1px 3px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.75)",
+                  WebkitTextStroke: "2.2cqw #f5b942", // very slim gold outline (paintOrder keeps only the outer half)
+                  paintOrder: "stroke fill",
                   fontWeight: tierWeight(tier),
                 }
               : { color: c.text, background: c.bg, fontWeight: tierWeight(tier) }
