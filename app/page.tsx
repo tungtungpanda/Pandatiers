@@ -1820,6 +1820,7 @@ export default function Page() {
         <div className="head">
           <span className="c-rank">#</span>
           <span className="c-player">PLAYER</span>
+          {section === "rankings" && <span className="c-rep">REPRESENTANT</span>}
           <span className="c-region">REGION</span>
           <span className="c-tiers">TIERS</span>
         </div>
@@ -1855,7 +1856,7 @@ export default function Page() {
                   />
                 </div>
 
-                <div className={`who ${countryFlag ? "has-flag" : ""}`}>
+                <div className="who">
                   <h3>{p.name}</h3>
                   <p>
                     {section === "rankings" ? (
@@ -1866,18 +1867,23 @@ export default function Page() {
                     <span className="rank-title">{t.name}</span>{" "}
                     <span className="pts">({totalPoints(p)} points)</span>
                   </p>
-                  {countryFlag && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      className="cl-flag"
-                      src={countryFlag}
-                      alt={(p.country ?? "").toUpperCase()}
-                      title={(p.country ?? "").toUpperCase()}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
                 </div>
+
+                {section === "rankings" && (
+                  <div className="rep-cell">
+                    {countryFlag && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        className="rep-flag"
+                        src={countryFlag}
+                        alt={(p.country ?? "").toUpperCase()}
+                        title={(p.country ?? "").toUpperCase()}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
+                  </div>
+                )}
 
                 <div className="region-cell">
                   <span className={`region ${p.region}`}>{p.region}</span>
@@ -2794,7 +2800,7 @@ const css = `
       --cl-title-fs: clamp(15px, 1.57vw, 30px);
     }
     .cl .head, .cl .row {
-      grid-template-columns: var(--cl-rank) calc(var(--cl-title-fs) * 19.5) clamp(100px, 7.5vw, 143px) minmax(0, 1fr);
+      grid-template-columns: var(--cl-rank) calc(var(--cl-title-fs) * 19.5) clamp(100px, 7.5vw, 143px) clamp(100px, 7.5vw, 143px) minmax(0, 1fr);
       min-width: 0;
     }
     .cl .head { padding: 0; }
@@ -2869,16 +2875,18 @@ const css = `
   }
   .clk .tier-pill.ret-ht1 { font-weight: 900 !important; } /* retired HT1: thicker text */
 
-  /* Classic Design: country flag (small flag image, 3:2 rectangle) at the right end of the player area,
-     in the empty space just before the REGION box. It is only drawn when the API sends player.country. */
-  .clk .who { position: relative; }
-  .clk .who.has-flag { padding-right: calc(min(1vw, 19.05px) * 6.5); } /* keep long names away from the flag */
-  .cl-flag {
-    position: absolute; right: calc(min(1vw, 19.05px) * 4.65); top: 50%; transform: translateY(-50%);
-    width: calc(min(1vw, 19.05px) * 1.1); height: auto; aspect-ratio: 3 / 2; object-fit: cover;
-    border-radius: 2px; background: #1b2438;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 1px 3px rgba(0,0,0,.45);
-    pointer-events: none;
+  /* Classic Design: "REPRESENTANT" column = the player's country flag in a dark box, same style and size as the REGION box.
+     It is only drawn when the API sends player.country (otherwise the dark box stays empty). */
+  .head .c-rep { text-align: center; font-size: .8em; white-space: nowrap; letter-spacing: 0; }
+  .rep-cell { display: flex; justify-content: center; align-items: center; }
+  .rep-flag {
+    width: clamp(56px, 4.2vw, 80px); height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+    border-radius: 5px; background: #1b2438;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 3px 8px rgba(0,0,0,.4);
+  }
+  @media (min-width: 1101px) {
+    .cl .rep-cell { align-self: stretch; background: #0c111f; border-left: 1px solid #161d33; }
+    .clk .cl .rep-flag { width: calc(var(--u) * 3.15); border-radius: calc(var(--u) * .3); } /* as wide as the region box (60px) */
   }
 
   /* responsive */
@@ -2913,6 +2921,7 @@ const css = `
       grid-template-columns:
         var(--cl-rank)
         minmax(0, 1fr)
+        calc(var(--u) * 5.7)                                          /* representant (flag) cell 108px */
         calc(var(--u) * 5.7)                                          /* region cell 108px */
         calc(var(--u) * 3.3 * var(--tcols, 15) + var(--u) * 1.4);     /* 63px per tier slot + padding */
     }
