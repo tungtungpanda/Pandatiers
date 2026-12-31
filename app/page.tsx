@@ -700,7 +700,7 @@ function pageList(current: number, total: number): (number | "…")[] {
   return out;
 }
 
-// player titles by total points: 350+ GM, 200+ IM, 100+ SM, 75+ LM, 50+ FM, 20+ CM, 1+ Rookie, 0 Unranked
+// player titles by total points: 350+ GM, 150+ IM, 100+ SM, 75+ LM, 50+ FM, 20+ CM, 1+ Rookie, 0 Unranked
 function title(points: number): { name: string; color: string } {
   if (points >= 350) return { name: "GM", color: "#ff4d5e" };
   if (points >= 150) return { name: "IM", color: "#ff8a3c" };
@@ -2801,10 +2801,12 @@ const css = `
   .clk .tiers-box .tiers { gap: 0; }
   .clk .tier-icon {
     width: 76.2cqw; height: 76.2cqw;
-    border-width: max(2px, 4.76cqw);
+    border-width: max(2px, 6cqw);
   }
   .clk .tier-icon img { width: 72%; height: 72%; }
   .clk .tier-pill {
+    /* shape measured from the reference (D = icon diameter = 76.2cqw): pill 1.125D wide x .65D tall,
+       corner radius .43 of the height, it touches the bottom of the ring */
     width: 85.7cqw; min-width: 0; height: 49.5cqw;
     margin-top: -1cqw; padding: 0;
     display: grid; place-items: center;
