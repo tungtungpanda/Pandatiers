@@ -170,6 +170,7 @@ type Player = {
   name: string;
   region: string; // EU, NA, AS, SA, AU, AF, ME ...
   uuid?: string; // Minecraft UUID (optional, send it from /api/players so All-Time ranks survive name changes)
+  country?: string; // ISO country code ("US", "fr", "UK"...), optional: gives the player's HT1 the country flag in the Classic Design
   skin?: string; // Minecraft name used for the skin images (defaults to name)
   // [mode, tier, options?]
   //   ["vanilla", "HT4", { peak: "LT3" }]   -> shows HT4, tooltip "Peak LT3" (peak points count)
@@ -514,6 +515,16 @@ function classicColors(tier: Tier, retired: boolean) {
   if (n === 4) return { ring: CL_RING, bg: "#2c2b43", text: "#6f6196" };
   if (n === 5) return { ring: CL_RING, bg: TIER_BG[tier] ?? "#2b2c3d", text };
   return { ring: CL_RING, bg: CL_PILL, text };
+}
+
+/* ---- Country flag HT1 (Classic Design) ---- */
+// The API can send an ISO country code in player.country ("US", "fr", "UK"...).
+// In the Classic Design that player's HT1 uses the flag: an active HT1 has the ring + pill painted with the flag,
+// a retired HT1 has its text painted with the flag. Returns undefined when there is no valid code.
+function flagUrl(country?: string): string | undefined {
+  let c = (country ?? "").trim().toLowerCase();
+  if (c === "uk") c = "gb";
+  return /^[a-z]{2}$/.test(c) ? `https://flagcdn.com/w320/${c}.png` : undefined;
 }
 
 /* ---- SubTiers look (Rankings > Sub Tiers) ---- */
@@ -1152,7 +1163,7 @@ export default function Page() {
       : [...rankedActive, ...active, ...rankedRetired, ...retiredList, ...empties];
   }
 
-  function renderTierSlot([m, tier, opts]: TierEntry, idx: number) {
+  function renderTierSlot([m, tier, opts]: TierEntry, idx: number, country?: string) {
     if (!tier) {
       return (
         <div className="tier" key={idx}>
@@ -1163,6 +1174,20 @@ export default function Page() {
     }
     const retired = isRetired(tier, opts);
     const c = classicLook ? classicColors(tier, retired) : slotColors(tier, retired);
+    // Classic Design + HT1 + the player has a country -> flag look
+    const flag = classicLook && tier === "HT1" ? flagUrl(country) : undefined;
+    const flagText = flag
+      ? ({
+          backgroundImage: `url("${flag}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          WebkitTextFillColor: "transparent",
+          color: "transparent",
+          filter: "drop-shadow(0 0 1px rgba(0,0,0,.7))",
+        } as CSSProperties)
+      : undefined;
     return (
       <div
         className="tier"
@@ -1172,7 +1197,16 @@ export default function Page() {
       >
         <div
           className={`tier-icon ${retired ? "retired" : ""}`}
-          style={retired ? undefined : { borderColor: c.ring }}
+          style={
+            retired
+              ? undefined
+              : flag
+              ? {
+                  borderColor: "transparent",
+                  background: `linear-gradient(#0a0e1a, #0a0e1a) padding-box, url("${flag}") center / cover border-box`,
+                }
+              : { borderColor: c.ring }
+          }
         >
           <ModeIcon id={m} size={28} />
         </div>
@@ -1181,10 +1215,17 @@ export default function Page() {
           style={
             retired
               ? { color: c.text, fontWeight: tierWeight(tier) }
+              : flag
+              ? {
+                  color: "#fff",
+                  background: `url("${flag}") center / cover no-repeat`,
+                  textShadow: "0 1px 3px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.75)",
+                  fontWeight: tierWeight(tier),
+                }
               : { color: c.text, background: c.bg, fontWeight: tierWeight(tier) }
           }
         >
-          {tier}
+          {flagText && retired ? <span style={flagText}>{tier}</span> : tier}
         </span>
       </div>
     );
@@ -1833,7 +1874,7 @@ export default function Page() {
                   className="tiers"
                   style={section === "rankings" ? ({ "--tcols": modes.length - 1, "--tcols-narrow": modes.length - 1 } as CSSProperties) : undefined}
                 >
-                  {slots.map(renderTierSlot)}
+                  {slots.map((e, i) => renderTierSlot(e, i, p.country))}
                 </div>
               </article>
             );
@@ -1998,7 +2039,7 @@ export default function Page() {
 
               <div className="m-label">TIERS</div>
               <div className="tiers-box">
-                <div className="tiers">{buildSlots(selected).map(renderTierSlot)}</div>
+                <div className="tiers">{buildSlots(selected).map((e, i) => renderTierSlot(e, i, selected.country))}</div>
               </div>
             </div>
           </div>

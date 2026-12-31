@@ -29,6 +29,45 @@ const KIT_ID: Record<string, string> = {
 const squash = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const kitId = (k: unknown) => KIT_ID[squash(k)] ?? null;
 
+// ---- country -> ISO 2-letter code (the page turns it into the flag) ----
+// Accepts a code ("US", "fr"), a flag emoji (🇺🇸) or a country name ("United States", "France").
+// Add more names here if one of your players' countries is not found.
+const COUNTRY_NAME: Record<string, string> = {
+  unitedstates: "US", unitedstatesofamerica: "US", usa: "US", america: "US",
+  unitedkingdom: "GB", uk: "GB", greatbritain: "GB", britain: "GB", england: "GB", scotland: "GB", wales: "GB", northernireland: "GB",
+  canada: "CA", mexico: "MX", brazil: "BR", brasil: "BR", argentina: "AR", chile: "CL", colombia: "CO", peru: "PE",
+  venezuela: "VE", uruguay: "UY", ecuador: "EC", bolivia: "BO", paraguay: "PY", costarica: "CR", panama: "PA",
+  dominicanrepublic: "DO", puertorico: "PR", cuba: "CU", jamaica: "JM", guatemala: "GT",
+  spain: "ES", france: "FR", germany: "DE", italy: "IT", portugal: "PT", netherlands: "NL", holland: "NL",
+  belgium: "BE", switzerland: "CH", austria: "AT", sweden: "SE", norway: "NO", denmark: "DK", finland: "FI",
+  iceland: "IS", poland: "PL", czechia: "CZ", czechrepublic: "CZ", slovakia: "SK", ireland: "IE",
+  russia: "RU", ukraine: "UA", belarus: "BY", turkey: "TR", turkiye: "TR", greece: "GR", romania: "RO",
+  hungary: "HU", bulgaria: "BG", serbia: "RS", croatia: "HR", slovenia: "SI", bosnia: "BA", lithuania: "LT",
+  latvia: "LV", estonia: "EE", luxembourg: "LU", malta: "MT", cyprus: "CY",
+  australia: "AU", newzealand: "NZ", japan: "JP", southkorea: "KR", korea: "KR", china: "CN", taiwan: "TW",
+  hongkong: "HK", india: "IN", pakistan: "PK", bangladesh: "BD", srilanka: "LK", nepal: "NP",
+  indonesia: "ID", philippines: "PH", vietnam: "VN", thailand: "TH", malaysia: "MY", singapore: "SG",
+  saudiarabia: "SA", unitedarabemirates: "AE", uae: "AE", qatar: "QA", kuwait: "KW", bahrain: "BH", oman: "OM",
+  israel: "IL", jordan: "JO", lebanon: "LB", iraq: "IQ", iran: "IR",
+  egypt: "EG", morocco: "MA", algeria: "DZ", tunisia: "TN", libya: "LY", nigeria: "NG", ghana: "GH",
+  kenya: "KE", southafrica: "ZA", ethiopia: "ET",
+};
+
+function countryCode(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const s = v.trim();
+  if (!s) return undefined;
+  // "US" / "fr"
+  if (/^[A-Za-z]{2}$/.test(s)) return s.toUpperCase();
+  // flag emoji = two regional indicator symbols
+  const cps = [...s].map((ch) => ch.codePointAt(0) ?? 0);
+  if (cps.length >= 2 && cps[0] >= 0x1f1e6 && cps[0] <= 0x1f1ff && cps[1] >= 0x1f1e6 && cps[1] <= 0x1f1ff) {
+    return String.fromCharCode(cps[0] - 0x1f1e6 + 65, cps[1] - 0x1f1e6 + 65);
+  }
+  // country name
+  return COUNTRY_NAME[squash(s)];
+}
+
 type Opts = { peak?: string; retired?: boolean };
 type Entry = [string, string, Opts];
 
@@ -139,6 +178,8 @@ export async function GET(req: Request) {
       return {
         name: String(r.username ?? r.name),
         region: REGION_MAP[region] ?? (region || "EU"),
+        // ISO country code for the flag (reads the first of these fields that has a value)
+        country: countryCode(r.country ?? r.country_code ?? r.countryCode ?? r.nationality ?? r.flag),
         skin: skinMatch ? decodeURIComponent(skinMatch[1]) : r.skin || undefined,
         tiers: entriesOf(r),
       };
