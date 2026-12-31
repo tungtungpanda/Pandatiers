@@ -1184,7 +1184,6 @@ export default function Page() {
           WebkitBackgroundClip: "text",
           backgroundClip: "text",
           WebkitTextFillColor: "transparent",
-          WebkitTextStroke: "1.2cqw #f5b942", // very slim gold outline
           color: "transparent",
           filter: "drop-shadow(0 0 1px rgba(0,0,0,.7))",
         } as CSSProperties)
@@ -1212,7 +1211,7 @@ export default function Page() {
           <ModeIcon id={m} size={28} />
         </div>
         <span
-          className={`tier-pill ${retired ? "retired" : ""}`}
+          className={`tier-pill ${retired ? "retired" : ""} ${retired && tier === "HT1" ? "ret-ht1" : ""}`}
           style={
             retired
               ? { color: c.text, fontWeight: tierWeight(tier) }
@@ -1221,8 +1220,6 @@ export default function Page() {
                   color: "#fff",
                   background: `url("${flag}") center / cover no-repeat`,
                   textShadow: "0 1px 3px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.75)",
-                  WebkitTextStroke: "2.2cqw #f5b942", // very slim gold outline (paintOrder keeps only the outer half)
-                  paintOrder: "stroke fill",
                   fontWeight: tierWeight(tier),
                 }
               : { color: c.text, background: c.bg, fontWeight: tierWeight(tier) }
@@ -2857,6 +2854,7 @@ const css = `
     border-radius: 999px; /* fully round ends */
     font-size: 34.3cqw; line-height: 1; font-weight: 700 !important;
   }
+  .clk .tier-pill.ret-ht1 { font-weight: 900 !important; } /* retired HT1: thicker text */
 
   /* responsive */
   @media (max-width: 1100px) {
