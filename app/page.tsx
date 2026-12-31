@@ -2872,12 +2872,12 @@ const css = `
   /* Classic Design: country flag (small flag image, 3:2 rectangle) at the right end of the player area,
      in the empty space just before the REGION box. It is only drawn when the API sends player.country. */
   .clk .who { position: relative; }
-  .clk .who.has-flag { padding-right: calc(min(1vw, 19.05px) * 9); } /* keep long names away from the flag */
+  .clk .who.has-flag { padding-right: calc(min(1vw, 19.05px) * 6.5); } /* keep long names away from the flag */
   .cl-flag {
-    position: absolute; right: calc(min(1vw, 19.05px) * 3); top: 50%; transform: translateY(-50%);
-    width: calc(min(1vw, 19.05px) * 4.4); height: auto; aspect-ratio: 3 / 2; object-fit: cover;
-    border-radius: 4px; background: #1b2438;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 3px 8px rgba(0,0,0,.45);
+    position: absolute; right: calc(min(1vw, 19.05px) * 4.65); top: 50%; transform: translateY(-50%);
+    width: calc(min(1vw, 19.05px) * 1.1); height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+    border-radius: 2px; background: #1b2438;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 1px 3px rgba(0,0,0,.45);
     pointer-events: none;
   }
 
