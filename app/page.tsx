@@ -2801,7 +2801,7 @@ const css = `
   .clk .tiers-box .tiers { gap: 0; }
   .clk .tier-icon {
     width: 76.2cqw; height: 76.2cqw;
-    border-width: max(2px, 3cqw);
+    border-width: max(2px, 4.76cqw); /* .0625 x the circle diameter (76.2cqw) */
   }
   .clk .tier-icon img { width: 72%; height: 72%; }
   .clk .tier-pill {
