@@ -2806,11 +2806,11 @@ const css = `
   .clk .tier-icon img { width: 72%; height: 72%; }
   .clk .tier-pill {
     /* shape measured from the reference (D = icon diameter = 76.2cqw): pill 1.125D wide x .65D tall,
-       corner radius .43 of the height, it touches the bottom of the ring */
+       fully round ends (half-circle on each side), it touches the bottom of the ring */
     width: 85.7cqw; min-width: 0; height: 49.5cqw;
     margin-top: -1cqw; padding: 0;
     display: grid; place-items: center;
-    border-radius: 21.3cqw;
+    border-radius: 999px; /* fully round ends */
     font-size: 34.3cqw; line-height: 1; font-weight: 700 !important;
   }
 
