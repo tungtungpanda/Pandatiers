@@ -522,10 +522,24 @@ function classicColors(tier: Tier, retired: boolean) {
 // In the Classic Design list that flag is shown as a small flag image next to the player,
 // and that player's HT1 uses the flag too: an active HT1 has the ring + pill painted with the flag,
 // a retired HT1 has its text painted with the flag. Returns undefined when there is no valid code.
-function flagUrl(country?: string): string | undefined {
+// "US", "fr", "UK"... -> "us", "fr", "gb" (or "" when it is not a valid 2-letter code)
+function countryCode(country?: string): string {
   let c = (country ?? "").trim().toLowerCase();
   if (c === "uk") c = "gb";
-  return /^[a-z]{2}$/.test(c) ? `https://flagcdn.com/w320/${c}.png` : undefined;
+  return /^[a-z]{2}$/.test(c) ? c : "";
+}
+function flagUrl(country?: string, w = 320): string | undefined {
+  const c = countryCode(country);
+  return c ? `https://flagcdn.com/w${w}/${c}.png` : undefined;
+}
+// "fr" -> "France" (falls back to the code)
+function countryName(code: string): string {
+  try {
+    const dn = new (Intl as any).DisplayNames(["en"], { type: "region" });
+    return (dn.of(code.toUpperCase()) as string) || code.toUpperCase();
+  } catch {
+    return code.toUpperCase();
+  }
 }
 
 /* ---- SubTiers look (Rankings > Sub Tiers) ---- */
@@ -879,20 +893,38 @@ export default function Page() {
   }, [rank.players, mccAll, activeOn]);
 
   const [classic, setClassic] = useState(false); // "Classic Design" button: Rankings use the original rows (rank banner, round tier icons + pills) instead of the SubTiers look
+  const [country, setCountry] = useState("all"); // Classic Design country filter: "all" or a lowercase country code ("fr", "us"...)
+  const [countryOpen, setCountryOpen] = useState(false); // country dropdown open?
   const [tierFilter, setTierFilter] = useState<TierFilter>("both");
   const tf: TierFilter = section === "rankings" ? tierFilter : "both"; // the split only applies to Rankings
   const classicLook = section === "rankings" && classic; // Classic Design on the Rankings page
   const isSub = section === "rankings" && !classic; // the SubTiers look is used for all of Rankings (Both, Main Tiers, Sub Tiers) unless Classic Design is on
   const tierTitle = (name: string) => (tierFilter === "sub" ? subTitle(name) : name); // "Combat X" stays on Main Tiers
   const tierCols = tierFilter === "main" ? 4 : tierFilter === "both" ? 8 : SUB_TIER_COLS; // capsules per line: 15 kits = 8 + 7, 8 main kits = 4x2, 7 sub kits = 4 + 3
+  // countries found in the data (with how many players each), for the Classic Design country filter
+  const countryOptions = useMemo(() => {
+    const m = new Map<string, number>();
+    pvpPlayers.forEach((p) => {
+      const c = countryCode(p.country);
+      if (c) m.set(c, (m.get(c) ?? 0) + 1);
+    });
+    return [...m.entries()]
+      .map(([code, count]) => ({ code, count, name: countryName(code) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [pvpPlayers]);
   const rankFiltered = useMemo(() => {
-    if (tf === "both") return pvpPlayers;
-    const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
-    return pvpPlayers.map((p) => ({
-      ...p,
-      tiers: p.tiers.filter(([m]) => allowed.includes(m)),
-    }));
-  }, [pvpPlayers, tf]);
+    let base = pvpPlayers;
+    if (tf !== "both") {
+      const allowed = tf === "main" ? MAIN_MODES : SUB_MODES;
+      base = pvpPlayers.map((p) => ({
+        ...p,
+        tiers: p.tiers.filter(([m]) => allowed.includes(m)),
+      }));
+    }
+    // Classic Design + a chosen country: only that country's players (so the # shown is their rank inside the country)
+    if (classicLook && country !== "all") base = base.filter((p) => countryCode(p.country) === country);
+    return base;
+  }, [pvpPlayers, tf, classicLook, country]);
   const players = section === "minigames" ? mccPlayers : rankFiltered;
   const status =
     section === "minigames"
@@ -1092,6 +1124,16 @@ export default function Page() {
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, [menuOpen]);
+
+  // close the country dropdown when clicking anywhere else
+  useEffect(() => {
+    if (!countryOpen) return;
+    const close = (e: Event) => {
+      if (!(e.target as HTMLElement).closest(".cfilter")) setCountryOpen(false);
+    };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [countryOpen]);
 
   // close the profile with the Escape key
   useEffect(() => {
@@ -1592,6 +1634,60 @@ export default function Page() {
           >
             <span className="retired-dot" /> Classic Design
           </button>
+        )}
+        {section === "rankings" && classic && (
+          <div className="cfilter">
+            <button
+              className={`retired-btn country-btn ${country !== "all" ? "on" : ""}`}
+              onClick={() => setCountryOpen((v) => !v)}
+              aria-haspopup="listbox"
+              aria-expanded={countryOpen}
+            >
+              {country !== "all" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="cf-flag" src={flagUrl(country, 40)} alt="" />
+              ) : (
+                <span className="retired-dot" />
+              )}
+              {country === "all"
+                ? "All countries"
+                : countryOptions.find((o) => o.code === country)?.name ?? country.toUpperCase()}{" "}
+              ⌄
+            </button>
+            {countryOpen && (
+              <div className="cf-pop" role="listbox">
+                <button
+                  className={`cf-item ${country === "all" ? "active" : ""}`}
+                  onClick={() => {
+                    setCountry("all");
+                    setCountryOpen(false);
+                    setPage(1);
+                    setSelectedName(null);
+                  }}
+                >
+                  <span className="cf-name">All countries</span>
+                </button>
+                {countryOptions.map((o) => (
+                  <button
+                    key={o.code}
+                    className={`cf-item ${country === o.code ? "active" : ""}`}
+                    onClick={() => {
+                      setCountry(o.code);
+                      setCountryOpen(false);
+                      setPage(1);
+                      setSelectedName(null);
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="cf-flag" src={flagUrl(o.code, 40)} alt="" loading="lazy" />
+                    <span className="cf-name">{o.name}</span>
+                    <span className="cf-count">{o.count}</span>
+                  </button>
+                ))}
+                {countryOptions.length === 0 && <p className="cf-empty">No country data yet</p>}
+              </div>
+            )}
+          </div>
         )}
         {section === "rankings" && !classic && (
           <button
@@ -2906,6 +3002,30 @@ const css = `
     .nav { flex-wrap: wrap; }
     .links > a { display: none; } /* keep only the Rankings dropdown on small screens */
   }
+
+  /* Classic Design: country filter dropdown (in the toolbar) */
+  .cfilter { position: relative; }
+  .retired-btn.country-btn.on { background: #14233f; color: #8fb8ff; border-color: #4a86ee; }
+  .cf-flag {
+    width: 24px; height: 16px; object-fit: cover; border-radius: 3px; flex: 0 0 auto;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.14);
+  }
+  .cf-pop {
+    position: absolute; top: calc(100% + 8px); right: 0; min-width: 270px; max-height: 380px; overflow-y: auto;
+    z-index: 260; display: flex; flex-direction: column; gap: 2px; padding: 8px;
+    background: #0e1322; border: 1px solid #1a2136; border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    scrollbar-width: thin; scrollbar-color: #2a3556 transparent;
+  }
+  .cf-item {
+    display: flex; align-items: center; gap: 10px; background: none; border: none; color: #c3cbe0;
+    text-align: left; padding: 10px 12px; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .cf-item:hover { background: #161d33; color: #fff; }
+  .cf-item.active { background: #1d2740; color: #fff; }
+  .cf-name { flex: 1; }
+  .cf-count { color: #55607d; font-size: 14px; font-weight: 700; }
+  .cf-empty { padding: 10px 12px; color: #55607d; font-size: 14px; }
 
   /* Classic Design: mctiers-sized tiers, all on one row */
   @media (min-width: 1101px) {
