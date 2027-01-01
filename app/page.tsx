@@ -2908,9 +2908,8 @@ const css = `
       align-self: center; border-radius: 0; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
     }
     .c    .cl .rank-num {
-      left: calc(var(--cl-rank) * .08); font-size: calc(var(--cl-rank) * .233);
+            left: calc(var(--cl-rank) * .08); font-size: calc(var(--cl-rank) * .233);
       font-weight: 900; letter-spacing: -.01em;
-      /* shadow sized from the reference: offset about .9% right / 1.1% down of the banner width, small blur */
       filter: drop-shadow(calc(var(--cl-rank) * .009) calc(var(--cl-rank) * .011) calc(var(--cl-rank) * .006) rgba(0,0,0,.6));
     }
     .cl .rank-num.long { font-size: calc(var(--cl-rank) * .17); }
