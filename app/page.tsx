@@ -109,7 +109,7 @@ const ICON_URLS: Partial<Record<ModeId, string>> = {
   sword: "https://mctiers.net/tier_icons/sword.svg",
   axe: "https://mctiers.net/tier_icons/axe.svg",
   mace: "https://mctiers.net/tier_icons/mace.svg",
-  spear: "https://i.postimg.cc/TPSP64gc/Spearr.png",
+  spear: "https://mctiers.net/tier_icons/spear.png",
   ogv: "https://subtiers.net/assets/og_vanilla-20260909.png",
   speed: "https://subtiers.net/assets/speed-116175c6.svg",
   shieldlessuhc: "https://i.postimg.cc/kMLqNT1p/c7c27ce7-d197-4ac7-9ba3-0ecbd2f563a1.png",
