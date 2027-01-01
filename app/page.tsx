@@ -2907,7 +2907,7 @@ const css = `
       width: var(--cl-rank); height: calc(var(--cl-rank) * .35); margin: calc(var(--cl-rank) * .027) 0 0;
       align-self: center; border-radius: 0; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
     }
-    .c    .cl .rank-num {
+        .cl .rank-num {
             left: calc(var(--cl-rank) * .08); font-size: calc(var(--cl-rank) * .233);
       font-weight: 900; letter-spacing: -.01em;
       filter: drop-shadow(calc(var(--cl-rank) * .009) calc(var(--cl-rank) * .011) calc(var(--cl-rank) * .006) rgba(0,0,0,.6));
