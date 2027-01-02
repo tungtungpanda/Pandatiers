@@ -528,6 +528,10 @@ function countryCode(country?: string): string {
   if (c === "uk") c = "gb";
   return /^[a-z]{2}$/.test(c) ? c : "";
 }
+// set to true to give a player's HT1 the country flag look (Classic Design).
+// false = normal gold HT1 / dark retired RHT1 with gold text (the flag in the REPRESENTANT column stays)
+const FLAG_HT1 = false;
+
 function flagUrl(country?: string, w = 320): string | undefined {
   const c = countryCode(country);
   return c ? `https://flagcdn.com/w${w}/${c}.png` : undefined;
@@ -1217,8 +1221,8 @@ export default function Page() {
     }
     const retired = isRetired(tier, opts);
     const c = classicLook ? classicColors(tier, retired) : slotColors(tier, retired);
-    // Classic Design + HT1 + the player has a country -> flag look
-    const flag = classicLook && tier === "HT1" ? flagUrl(country) : undefined;
+    // Classic Design + HT1 + the player has a country -> flag look (only when FLAG_HT1 is true)
+    const flag = FLAG_HT1 && classicLook && tier === "HT1" ? flagUrl(country) : undefined;
     const flagText = flag
       ? ({
           backgroundImage: `url("${flag}")`,
@@ -2907,8 +2911,8 @@ const css = `
       width: var(--cl-rank); height: calc(var(--cl-rank) * .35); margin: calc(var(--cl-rank) * .027) 0 0;
       align-self: center; border-radius: 0; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
     }
-        .cl .rank-num {
-            left: calc(var(--cl-rank) * .08); font-size: calc(var(--cl-rank) * .233);
+    .cl .rank-num {
+      left: calc(var(--cl-rank) * .08); font-size: calc(var(--cl-rank) * .233);
       font-weight: 900; letter-spacing: -.01em;
       filter: drop-shadow(calc(var(--cl-rank) * .009) calc(var(--cl-rank) * .011) calc(var(--cl-rank) * .006) rgba(0,0,0,.6));
     }
