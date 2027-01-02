@@ -1258,7 +1258,7 @@ export default function Page() {
           <ModeIcon id={m} size={28} />
         </div>
         <span
-          className={`tier-pill ${retired ? "retired" : ""} ${retired && tier === "HT1" ? "ret-ht1" : ""}`}
+          className={`tier-pill ${retired ? "retired" : ""}`}
           style={
             retired
               ? { color: c.text, fontWeight: tierWeight(tier) }
@@ -2977,7 +2977,6 @@ const css = `
     border-radius: 999px; /* fully round ends */
     font-size: 34.3cqw; line-height: 1; font-weight: 700 !important;
   }
-  .clk .tier-pill.ret-ht1 { font-weight: 900 !important; } /* retired HT1: thicker text */
 
   /* Classic Design: "REPRESENTANT" column = the player's country flag in a dark box, same style and size as the REGION box.
      It is only drawn when the API sends player.country (otherwise the dark box stays empty). */
